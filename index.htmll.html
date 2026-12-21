@@ -1,0 +1,2865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TestPro Exam — Online Examination Portal</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <!-- Firebase SDK for Multi-Device Cloud Sync (works automatically once FIREBASE_CONFIG is set) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background:
+        radial-gradient(ellipse 65% 50% at 15% -10%, rgba(99, 102, 241, 0.32), transparent 60%),
+        radial-gradient(ellipse 55% 45% at 88% 8%, rgba(14, 165, 233, 0.24), transparent 55%),
+        radial-gradient(ellipse 60% 50% at 50% 105%, rgba(139, 92, 246, 0.22), transparent 60%),
+        linear-gradient(160deg, #060b19 0%, #0d1329 45%, #090e1f 100%) !important;
+      background-attachment: fixed !important;
+      color: #e2e8f0 !important;
+      min-height: 100vh;
+    }
+
+    /* Dark Glass Header */
+    .glass-header {
+      background: linear-gradient(90deg, rgba(10, 15, 34, 0.88) 0%, rgba(28, 24, 72, 0.84) 50%, rgba(10, 15, 34, 0.88) 100%) !important;
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(129, 140, 248, 0.24) !important;
+      box-shadow: 0 12px 36px -14px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Eliminate ALL plain white boxes across the entire app -> Rich Glass Dark Surfaces */
+    .pro-card,
+    main .bg-white,
+    #confirmModal > div,
+    #paperModal > div,
+    .exam-question-card,
+    .exam-palette-card {
+      background: linear-gradient(155deg, rgba(18, 26, 52, 0.92) 0%, rgba(12, 18, 38, 0.94) 100%) !important;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(129, 140, 248, 0.22) !important;
+      box-shadow: 0 24px 60px -22px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+      color: #e2e8f0 !important;
+    }
+
+    /* Soft tinted inner strips instead of flat white/light-gray */
+    main .bg-slate-50,
+    main .bg-slate-50\/40,
+    main .bg-slate-50\/50,
+    main .bg-slate-50\/60,
+    main .bg-slate-50\/70,
+    #paperModal .bg-slate-50 {
+      background: rgba(30, 41, 78, 0.55) !important;
+      border-color: rgba(129, 140, 248, 0.2) !important;
+    }
+    main .bg-slate-100 {
+      background: rgba(39, 51, 92, 0.72) !important;
+      border-color: rgba(148, 163, 184, 0.2) !important;
+    }
+
+    /* Crisp readable light text on dark surfaces */
+    body .text-slate-900,
+    body .text-slate-800 { color: #f8fafc !important; }
+    body .text-slate-700 { color: #e2e8f0 !important; }
+    body .text-slate-600 { color: #cbd5e1 !important; }
+    body .text-slate-500 { color: #94a3b8 !important; }
+    body .text-slate-400 { color: #8496b0 !important; }
+
+    body .border-slate-200,
+    body .border-slate-200\/70,
+    body .border-slate-200\/80,
+    body .border-slate-200\/90,
+    body .border-slate-300,
+    body .border-slate-100 {
+      border-color: rgba(129, 140, 248, 0.2) !important;
+    }
+    body .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+      border-color: rgba(129, 140, 248, 0.14) !important;
+    }
+
+    /* Rich dark inputs / selects / textareas */
+    input:not([type="checkbox"]):not([type="radio"]),
+    select,
+    textarea {
+      background: rgba(9, 14, 30, 0.78) !important;
+      color: #f8fafc !important;
+      border-color: rgba(129, 140, 248, 0.3) !important;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+    }
+    input::placeholder,
+    textarea::placeholder {
+      color: #64748b !important;
+    }
+    input:focus,
+    select:focus,
+    textarea:focus {
+      background: rgba(15, 23, 48, 0.95) !important;
+      border-color: #818cf8 !important;
+      box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.26) !important;
+      outline: none !important;
+    }
+    option {
+      background: #0f172a;
+      color: #f8fafc;
+    }
+
+    /* Vibrant translucent status badges on dark background */
+    .bg-emerald-50, .bg-emerald-50\/40 { background: rgba(16, 185, 129, 0.14) !important; border-color: rgba(52, 211, 153, 0.3) !important; }
+    .bg-emerald-100 { background: rgba(16, 185, 129, 0.22) !important; }
+    .text-emerald-700, .text-emerald-800 { color: #6ee7b7 !important; }
+
+    .bg-rose-50, .bg-rose-50\/40 { background: rgba(244, 63, 94, 0.14) !important; border-color: rgba(251, 113, 133, 0.3) !important; }
+    .bg-rose-100 { background: rgba(244, 63, 94, 0.22) !important; }
+    .text-rose-700, .text-rose-800 { color: #fda4af !important; }
+
+    .bg-amber-50 { background: rgba(245, 158, 11, 0.14) !important; border-color: rgba(251, 191, 36, 0.35) !important; }
+    .bg-amber-100 { background: rgba(245, 158, 11, 0.22) !important; }
+    .text-amber-700, .text-amber-800, .text-amber-900 { color: #fcd34d !important; }
+
+    .bg-indigo-50 { background: rgba(99, 102, 241, 0.18) !important; border-color: rgba(129, 140, 248, 0.3) !important; }
+    .bg-indigo-100 { background: rgba(99, 102, 241, 0.25) !important; }
+    .text-indigo-700, .text-indigo-900, .text-indigo-600 { color: #a5b4fc !important; }
+
+    .bg-sky-100 { background: rgba(14, 165, 233, 0.22) !important; }
+    .text-sky-700 { color: #7dd3fc !important; }
+
+    /* Animated entrance */
+    .fade-in { animation: fadeIn 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Universal tactile cursor & glowing hover lift */
+    button:not(:disabled), [role="button"] {
+      cursor: pointer;
+      transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease, background-color 0.16s ease, border-color 0.16s ease;
+    }
+    button:not(:disabled):hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px -10px rgba(99, 102, 241, 0.45);
+    }
+    button:not(:disabled):active {
+      transform: translateY(0) scale(0.98);
+    }
+
+    /* Luxury Interactive MCQ Options */
+    .option-card {
+      position: relative;
+      cursor: pointer;
+      background: linear-gradient(135deg, rgba(22, 32, 62, 0.88) 0%, rgba(15, 23, 45, 0.92) 100%) !important;
+      border: 1.5px solid rgba(129, 140, 248, 0.26) !important;
+      box-shadow: 0 8px 20px -12px rgba(0, 0, 0, 0.55);
+      transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease, box-shadow 0.2s ease, background 0.18s ease;
+    }
+    .option-card:hover {
+      border-color: #818cf8 !important;
+      background: linear-gradient(135deg, rgba(55, 48, 163, 0.48) 0%, rgba(30, 41, 88, 0.92) 100%) !important;
+      box-shadow: 0 14px 30px -12px rgba(99, 102, 241, 0.55), 0 0 0 1px rgba(129, 140, 248, 0.35) !important;
+      transform: translateX(6px) translateY(-1px);
+    }
+    .option-card > span:first-child {
+      background: rgba(99, 102, 241, 0.2) !important;
+      color: #c7d2fe !important;
+      border: 1px solid rgba(129, 140, 248, 0.35);
+      transition: all 0.18s ease;
+    }
+    .option-card:hover > span:first-child {
+      background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%) !important;
+      color: #ffffff !important;
+      transform: scale(1.08);
+      box-shadow: 0 4px 16px rgba(99, 102, 241, 0.55);
+    }
+    .option-card.selected {
+      border-color: #38bdf8 !important;
+      background: linear-gradient(135deg, rgba(67, 56, 202, 0.72) 0%, rgba(14, 116, 144, 0.58) 100%) !important;
+      box-shadow: 0 14px 32px -12px rgba(56, 189, 248, 0.45), 0 0 0 2px rgba(56, 189, 248, 0.35) !important;
+      transform: translateX(6px);
+    }
+    .option-card.selected > span:first-child {
+      background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%) !important;
+      color: #ffffff !important;
+      border-color: transparent !important;
+    }
+
+    /* Subject Multi-Select Cards */
+    .sub-card {
+      cursor: pointer;
+      background: linear-gradient(155deg, rgba(24, 34, 68, 0.85) 0%, rgba(15, 22, 46, 0.92) 100%) !important;
+      border: 1.5px solid rgba(129, 140, 248, 0.24) !important;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+    .sub-card:hover {
+      transform: translateY(-4px);
+      border-color: #818cf8 !important;
+      box-shadow: 0 18px 34px -16px rgba(99, 102, 241, 0.55) !important;
+    }
+    .sub-card.picked {
+      border-color: #38bdf8 !important;
+      background: linear-gradient(135deg, rgba(79, 70, 229, 0.75) 0%, rgba(14, 165, 233, 0.45) 100%) !important;
+      box-shadow: 0 18px 36px -14px rgba(56, 189, 248, 0.48), 0 0 0 2px rgba(56, 189, 248, 0.35) !important;
+    }
+
+    /* Active Exam Topbar */
+    .exam-topbar {
+      background: linear-gradient(135deg, rgba(15, 23, 52, 0.95) 0%, rgba(49, 46, 129, 0.85) 50%, rgba(15, 23, 52, 0.95) 100%) !important;
+      border: 1px solid rgba(129, 140, 248, 0.3) !important;
+      box-shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.75) !important;
+    }
+    #qNavigator button:hover {
+      transform: scale(1.12);
+      box-shadow: 0 6px 18px -4px rgba(99, 102, 241, 0.65);
+    }
+
+    /* Mobile Bottom Sticky Bar */
+    .sm\:hidden.fixed.bottom-0 {
+      background: rgba(10, 15, 34, 0.94) !important;
+      border-top-color: rgba(129, 140, 248, 0.25) !important;
+    }
+
+    /* Table rows hover glow */
+    tbody tr {
+      transition: background-color 0.16s ease;
+    }
+    tbody tr:hover {
+      background: rgba(99, 102, 241, 0.12) !important;
+    }
+
+    /* Custom Sleek Scrollbar */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.6); }
+    ::-webkit-scrollbar-thumb { background: rgba(99, 102, 241, 0.5); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(129, 140, 248, 0.8); }
+
+    .no-select {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    button, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+    .mobile-safe-bottom { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 0.75rem); }
+    @media (max-width: 640px) {
+      #view-test { padding-bottom: 5.5rem; }
+    }
+
+    /* Keep printed Result Sheet / Paper crisp dark-on-white for PDF export */
+    @media print {
+      .no-print { display: none !important; }
+      body, .pro-card, main .bg-white, #paperModal > div {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        box-shadow: none !important;
+        border-color: #cbd5e1 !important;
+      }
+      body .text-slate-900, body .text-slate-800, body .text-slate-700, body .text-slate-600 {
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- Header -->
+  <header class="glass-header border-b border-slate-200/80 sticky top-0 z-30 no-print">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <button id="brandBtn" class="flex items-center gap-2.5 text-left shrink-0 focus:outline-none">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white flex items-center justify-center shadow-md shadow-indigo-500/20">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div class="leading-tight">
+          <div class="font-extrabold text-slate-900 text-base tracking-tight">TestPro <span class="text-indigo-600">Exam</span></div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] text-slate-500 hidden sm:inline">Secure Exam Portal</span>
+            <span id="cloudBadge" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">
+              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Local Mode
+            </span>
+          </div>
+        </div>
+      </button>
+      <div id="headerNav" class="flex items-center gap-2 overflow-x-auto"></div>
+    </div>
+  </header>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden no-print">
+    <div id="toastInner" class="px-4 py-2.5 rounded-xl shadow-xl text-sm font-medium text-white flex items-center gap-2 bg-slate-900">
+      <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+      <span id="toastMsg">Saved</span>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 fade-in border border-slate-200">
+      <div class="flex items-start gap-3">
+        <div id="modalIconWrap" class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-circle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="modalTitle" class="text-base font-bold text-slate-900">Confirm Action</h3>
+          <p id="modalMessage" class="text-sm text-slate-600 mt-1">Are you sure?</p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button id="modalCancel" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition">Cancel</button>
+        <button id="modalConfirm" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Admin Paper Review Modal -->
+  <div id="paperModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-6">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col border border-slate-200 overflow-hidden fade-in">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-slate-50">
+        <div>
+          <h3 id="paperModalTitle" class="text-base sm:text-lg font-extrabold text-slate-900">Student Submission</h3>
+          <p id="paperModalSub" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          <button id="printPaperBtn" class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-700 flex items-center gap-1.5">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print
+          </button>
+          <button id="closePaperBtn" class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-200 hover:text-slate-900">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+      <div id="paperModalBody" class="p-5 overflow-y-auto space-y-4"></div>
+    </div>
+  </div>
+
+  <!-- Secret Admin Access Modal (Hidden from students) -->
+  <div id="adminSecretModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4 no-print">
+    <div class="bg-slate-900 text-white rounded-3xl shadow-2xl max-w-sm w-full p-6 sm:p-7 border border-slate-700/80 fade-in">
+      <div class="flex items-center justify-between mb-5">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center">
+            <i data-lucide="shield" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-white">Restricted Access</h3>
+            <p class="text-[11px] text-slate-400">Authorized personnel only</p>
+          </div>
+        </div>
+        <button type="button" id="closeAdminSecretBtn" class="p-1.5 rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="adminLoginForm" class="space-y-4">
+        <div>
+          <label for="loginAdminPass" class="block text-xs font-semibold text-slate-300 mb-1.5">Passcode</label>
+          <input id="loginAdminPass" required type="password" placeholder="Enter passcode" autocomplete="off" class="w-full px-4 py-2.5 rounded-xl border border-slate-700 bg-slate-800 text-white text-sm placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+        </div>
+        <div id="adminLoginError" class="hidden text-xs text-rose-200 bg-rose-500/20 border border-rose-400/30 rounded-xl px-3 py-2"></div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition">
+          <i data-lucide="unlock" class="w-4 h-4"></i>
+          Verify & Enter
+        </button>
+      </form>
+    </div>
+  </div>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- VIEW: LOGIN PORTAL (Student Only — Admin Hidden) -->
+    <section id="view-login" class="fade-in max-w-lg mx-auto py-4 sm:py-10">
+      <div class="pro-card rounded-3xl overflow-hidden">
+        <!-- Top Institutional Banner -->
+        <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 px-6 sm:px-8 pt-8 pb-7 text-white relative overflow-hidden">
+          <div class="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-indigo-500/20 blur-2xl"></div>
+          <div class="absolute -left-8 -bottom-10 w-32 h-32 rounded-full bg-sky-500/15 blur-2xl"></div>
+          <div class="relative">
+            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest bg-white/10 border border-white/15 text-indigo-200 px-3 py-1 rounded-full">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5"></i> Secure Assessment Portal
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold mt-4 tracking-tight">Student Examination Login</h1>
+            <p class="text-slate-300 text-sm mt-1.5 leading-relaxed">Sign in with your full name and roll number to select your assigned subjects and begin your timed test.</p>
+          </div>
+        </div>
+
+        <!-- Form Body -->
+        <div class="p-6 sm:p-8">
+          <form id="studentLoginForm" class="space-y-4">
+            <div>
+              <label for="loginStudentName" class="block text-sm font-semibold text-slate-700 mb-1.5">Full Name <span class="text-rose-500">*</span></label>
+              <div class="relative">
+                <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="loginStudentName" required type="text" placeholder="Enter your full name" autocomplete="name" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 bg-slate-50/50 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
+              </div>
+            </div>
+
+            <div>
+              <label for="loginStudentRoll" class="block text-sm font-semibold text-slate-700 mb-1.5">Roll No / Class <span class="text-xs font-normal text-slate-400">(Optional)</span></label>
+              <div class="relative">
+                <i data-lucide="hash" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="loginStudentRoll" type="text" placeholder="e.g. BSCS-24 or 10th-A" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 bg-slate-50/50 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
+              </div>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 mt-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 transition">
+              <span>Continue to Examination</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </form>
+
+          <!-- Clean Exam Rules Strip -->
+          <div class="mt-6 pt-5 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-600">
+            <div class="flex items-center gap-2 bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-2">
+              <i data-lucide="timer" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+              <span>Auto-timer per subject</span>
+            </div>
+            <div class="flex items-center gap-2 bg-slate-50 border border-slate-200/70 rounded-xl px-3 py-2">
+              <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600 shrink-0"></i>
+              <span>Tab switch monitored</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="text-center text-xs text-slate-400 mt-5">Use a stable internet connection on mobile or laptop before starting your test.</p>
+    </section>
+
+    <!-- VIEW: STUDENT HOME / MULTI-SUBJECT PICKER -->
+    <section id="view-home" class="hidden fade-in space-y-6">
+      <div class="bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-700 rounded-3xl p-6 sm:p-8 text-white shadow-lg shadow-indigo-500/15">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div class="max-w-2xl">
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider bg-white/15 px-3 py-1 rounded-full">
+              <i data-lucide="user-check" class="w-3.5 h-3.5"></i> Student Dashboard
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-extrabold mt-3 tracking-tight">Welcome, <span id="heroStudentName">Student</span>!</h1>
+            <p class="text-indigo-100 text-sm sm:text-base mt-1.5">Select one or more subjects below to build your combined test. The timer will adjust automatically based on your selection.</p>
+          </div>
+          <div class="bg-white/10 backdrop-blur-xs border border-white/15 rounded-2xl px-4 py-3 text-xs text-indigo-100 space-y-1 max-w-xs">
+            <div class="font-bold text-white flex items-center gap-1.5"><i data-lucide="shield-alert" class="w-4 h-4 text-amber-300"></i> Exam Rules</div>
+            <div id="heroRuleViolation">• Violation auto-submits immediately</div>
+            <div id="heroRuleTimer">• Auto-submits when timer ends</div>
+            <div id="heroRuleHidden">• Answers are kept private</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Subject Multi-Select Grid -->
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm p-5 sm:p-7 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">1. Select Your Subjects</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Click all subjects you need to attempt together in this test.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="selectAllSubsBtn" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Select All</button>
+            <button type="button" id="clearAllSubsBtn" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-medium transition">Clear</button>
+          </div>
+        </div>
+
+        <div id="studentSubjectCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+
+        <!-- Summary & Start Bar -->
+        <div class="pt-5 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="grid grid-cols-3 gap-3 sm:gap-6">
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Selected</div>
+              <div id="sumSubs" class="text-lg font-extrabold text-slate-900">0 Subjects</div>
+            </div>
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Total MCQs</div>
+              <div id="sumQs" class="text-lg font-extrabold text-indigo-600">0 Qs</div>
+            </div>
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Auto Timer</div>
+              <div id="sumTime" class="text-lg font-extrabold text-emerald-600">0 min</div>
+            </div>
+          </div>
+          <button type="button" id="startTestBtn" disabled class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold text-sm shadow-md shadow-indigo-500/20 flex items-center justify-center gap-2 transition">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            Start Combined Test
+          </button>
+        </div>
+      </div>
+
+      <!-- Student's submitted attempts status (no answers/scores when hidden) -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-3">
+        <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="file-check-2" class="w-4 h-4 text-indigo-600"></i>
+          My Submitted Tests
+        </h3>
+        <div id="studentAttemptsList"></div>
+      </div>
+    </section>
+
+    <!-- VIEW: ACTIVE TEST -->
+    <section id="view-test" class="hidden fade-in space-y-5 no-select">
+      <!-- Warning Banner -->
+      <div id="violationBanner" class="bg-amber-50 border border-amber-300 rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-amber-800">
+        <div class="flex items-center gap-2">
+          <i data-lucide="shield-alert" class="w-4 h-4 text-amber-600 shrink-0"></i>
+          <span id="violationStatusText">Proctoring Active: Do not switch tabs, minimize, copy, or right-click.</span>
+        </div>
+        <button type="button" id="fullscreenBtn" class="px-2.5 py-1 rounded-lg bg-amber-200/70 hover:bg-amber-200 text-amber-900 text-[11px] font-bold transition">Enter Fullscreen</button>
+      </div>
+
+      <!-- Top Bar -->
+      <div class="exam-topbar rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <span id="testBadgeStudent" class="text-xs font-bold bg-indigo-50 text-indigo-700 px-3 py-1 rounded-full"></span>
+            <span id="testProgressText" class="text-sm font-bold text-slate-700">Question 1 of 10</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <div id="timerBox" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-800 font-mono text-sm font-extrabold">
+              <i data-lucide="timer" class="w-4 h-4"></i>
+              <span id="timerDisplay">05:00</span>
+            </div>
+            <button id="submitTestBtn" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition flex items-center gap-1.5 shadow-sm">
+              <i data-lucide="send" class="w-4 h-4"></i>
+              Submit Test
+            </button>
+          </div>
+        </div>
+        <div class="mt-3 h-2 w-full bg-slate-100 rounded-full overflow-hidden">
+          <div id="testProgressBar" class="h-full bg-gradient-to-r from-indigo-600 to-violet-600 rounded-full transition-all duration-300" style="width: 10%"></div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-4 gap-5">
+        <div class="lg:col-span-3 exam-question-card rounded-2xl border border-slate-200 p-5 sm:p-8 shadow-sm flex flex-col justify-between min-h-[390px]">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <span id="qCategoryBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700"></span>
+              <button id="flagBtn" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-700 flex items-center gap-1.5 transition">
+                <i data-lucide="flag" class="w-3.5 h-3.5"></i>
+                <span id="flagBtnText">Flag for Review</span>
+              </button>
+            </div>
+
+            <h2 id="qText" class="text-lg sm:text-xl font-bold text-slate-900 leading-relaxed mb-6"></h2>
+
+            <div id="optionsContainer" class="space-y-3"></div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-6 mt-6 border-t border-slate-100">
+            <button id="clearChoiceBtn" class="text-xs font-semibold text-slate-500 hover:text-rose-600 transition">Clear Selection</button>
+            <div class="flex items-center gap-2">
+              <button id="prevBtn" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-700 text-sm font-semibold hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 transition">
+                <i data-lucide="chevron-left" class="w-4 h-4"></i> Previous
+              </button>
+              <button id="nextBtn" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold flex items-center gap-1.5 transition">
+                Next <i data-lucide="chevron-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="exam-palette-card rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm h-fit">
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Question Palette</h3>
+          <div id="qNavigator" class="grid grid-cols-5 gap-2"></div>
+          <div class="mt-4 pt-4 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-indigo-600 inline-block"></span> Current</div>
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-emerald-100 border border-emerald-400 inline-block"></span> Answered (<span id="navCountAnswered">0</span>)</div>
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-amber-100 border border-amber-400 inline-block"></span> Flagged (<span id="navCountFlagged">0</span>)</div>
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-slate-100 border border-slate-300 inline-block"></span> Unanswered (<span id="navCountUnanswered">0</span>)</div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Mobile Sticky Bottom Bar -->
+      <div class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-slate-200 px-3 pt-2.5 mobile-safe-bottom flex items-center justify-between gap-2 shadow-lg">
+        <button type="button" id="mPrevBtn" class="flex-1 py-3 rounded-xl border border-slate-300 bg-white text-slate-800 text-sm font-bold flex items-center justify-center gap-1 disabled:opacity-40">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i> Prev
+        </button>
+        <button type="button" id="mNextBtn" class="flex-1 py-3 rounded-xl bg-indigo-600 text-white text-sm font-bold flex items-center justify-center gap-1">
+          Next <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- VIEW: SUBMITTED CONFIRMATION (Answers hidden from student!) -->
+    <section id="view-submitted" class="hidden fade-in max-w-2xl mx-auto py-4">
+      <div class="bg-white rounded-3xl border border-slate-200 shadow-lg p-7 sm:p-10 text-center space-y-5">
+        <div id="subIconWrap" class="w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
+          <i data-lucide="check-circle-2" class="w-9 h-9"></i>
+        </div>
+        <div>
+          <span id="subReasonBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide bg-emerald-100 text-emerald-700">Submitted</span>
+          <h2 id="subHeadline" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-3">Test Submitted Successfully</h2>
+          <p id="subMessage" class="text-sm text-slate-600 mt-2">Your responses have been recorded securely. Results will be announced by your instructor.</p>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 text-left">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <div class="text-[11px] font-medium text-slate-500">Student</div>
+            <div id="subStudent" class="text-sm font-bold text-slate-900 truncate">—</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <div class="text-[11px] font-medium text-slate-500">Attempted</div>
+            <div id="subAttempted" class="text-sm font-bold text-slate-900">0 / 0</div>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 col-span-2 sm:col-span-1">
+            <div class="text-[11px] font-medium text-slate-500">Time Taken</div>
+            <div id="subTime" class="text-sm font-bold text-slate-900">00:00</div>
+          </div>
+        </div>
+
+        <!-- Optional score block only if Admin enables Show Results -->
+        <div id="optionalStudentScore" class="hidden rounded-2xl border border-indigo-200 bg-indigo-50 p-4 text-center">
+          <div class="text-xs font-semibold text-indigo-600 uppercase tracking-wide">Your Result</div>
+          <div id="optScoreText" class="text-2xl font-extrabold text-indigo-900 mt-1"></div>
+        </div>
+
+        <div id="subViolationsNote" class="hidden rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 font-medium"></div>
+
+        <div class="flex flex-wrap justify-center gap-3 pt-2">
+          <button id="subHomeBtn" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition">Back to Dashboard</button>
+          <button id="subLogoutBtn" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition">Logout</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: ADMIN PANEL -->
+    <section id="view-admin" class="hidden fade-in space-y-6">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-semibold">
+            <span>Subjects</span>
+            <i data-lucide="layers" class="w-4 h-4 text-indigo-500"></i>
+          </div>
+          <div id="adminStatSubjects" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-semibold">
+            <span>Total MCQs</span>
+            <i data-lucide="book-open" class="w-4 h-4 text-violet-500"></i>
+          </div>
+          <div id="adminStatQuestions" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-semibold">
+            <span>Submissions</span>
+            <i data-lucide="inbox" class="w-4 h-4 text-emerald-500"></i>
+          </div>
+          <div id="adminStatAttempts" class="text-2xl font-extrabold text-slate-900 mt-1">0</div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <div class="flex items-center justify-between text-slate-500 text-xs font-semibold">
+            <span>Flagged Papers</span>
+            <i data-lucide="shield-alert" class="w-4 h-4 text-rose-500"></i>
+          </div>
+          <div id="adminStatViolations" class="text-2xl font-extrabold text-rose-600 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- Admin Navigation Tabs -->
+      <div class="flex flex-wrap gap-2 border-b border-slate-200 pb-3">
+        <button data-admintab="subjects" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="folder-plus" class="w-4 h-4"></i> Subjects
+        </button>
+        <button data-admintab="bulk" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="clipboard-paste" class="w-4 h-4"></i> Bulk Paste MCQs
+        </button>
+        <button data-admintab="questions" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="database" class="w-4 h-4"></i> Question Bank
+        </button>
+        <button data-admintab="results" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="file-check" class="w-4 h-4"></i> Check Submissions
+        </button>
+        <button data-admintab="settings" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="settings" class="w-4 h-4"></i> Settings
+        </button>
+      </div>
+
+      <!-- ADMIN TAB: SUBJECTS -->
+      <div id="admin-tab-subjects" class="space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+          <div class="flex items-center justify-between mb-4">
+            <h2 id="subFormTitle" class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="folder-plus" class="w-5 h-5 text-indigo-600"></i>
+              Add New Subject
+            </h2>
+            <button id="cancelSubEditBtn" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 px-3 py-1.5 rounded-lg bg-slate-100">Cancel Edit</button>
+          </div>
+          <form id="subjectForm" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+            <input type="hidden" id="editSubId" value="" />
+            <div>
+              <label for="inputSubName" class="block text-sm font-semibold text-slate-700 mb-1">Subject Name</label>
+              <input id="inputSubName" required type="text" placeholder="e.g. Physics, Urdu" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="inputSubDesc" class="block text-sm font-semibold text-slate-700 mb-1">Description (Optional)</label>
+              <input id="inputSubDesc" type="text" placeholder="e.g. Mid-term syllabus" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="inputSubMins" class="block text-sm font-semibold text-slate-700 mb-1">Minutes for this Subject</label>
+              <input id="inputSubMins" type="number" min="1" max="180" value="5" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="flex items-center gap-3">
+              <label class="flex items-center gap-2 text-sm text-slate-700 font-semibold cursor-pointer shrink-0">
+                <input id="inputSubActive" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-indigo-600" />
+                Active
+              </label>
+              <button type="submit" id="saveSubBtn" class="flex-1 py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition flex items-center justify-center gap-1.5">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+          <h3 class="text-lg font-extrabold text-slate-900 mb-4">All Subjects</h3>
+          <div id="adminSubjectsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB: BULK PASTE MCQs -->
+      <div id="admin-tab-bulk" class="hidden space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                <i data-lucide="clipboard-paste" class="w-5 h-5 text-indigo-600"></i>
+                Bulk Paste MCQs with Answers
+              </h2>
+              <p class="text-xs text-slate-500 mt-1">Paste all your MCQs together in one box. The parser detects options A–D and the Answer line automatically.</p>
+            </div>
+            <button type="button" id="loadSampleBulkBtn" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition">Load Sample Format</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="bulkSubject" class="block text-sm font-semibold text-slate-700 mb-1">Assign to Subject</label>
+              <select id="bulkSubject" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            </div>
+            <div class="flex items-end">
+              <div class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600">
+                Supported ending: <code class="font-mono text-indigo-600">Answer: C</code>, <code class="font-mono text-indigo-600">Ans: B</code>, or <code class="font-mono text-indigo-600">Correct: A</code>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label for="bulkTextarea" class="block text-sm font-semibold text-slate-700 mb-1">Paste MCQs Here</label>
+            <textarea id="bulkTextarea" rows="10" placeholder="1. Which gas do plants absorb during photosynthesis?
+A) Oxygen
+B) Nitrogen
+C) Carbon Dioxide
+D) Hydrogen
+Answer: C
+
+2. What is the chemical symbol for water?
+A) CO2
+B) H2O
+C) O2
+D) NaCl
+Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 leading-relaxed"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div id="bulkParseSummary" class="text-sm font-semibold text-slate-600">Paste questions to preview</div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="previewBulkBtn" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition">Preview Parsed</button>
+              <button type="button" id="importBulkBtn" disabled class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="download-cloud" class="w-4 h-4"></i> Import All to Subject
+              </button>
+            </div>
+          </div>
+
+          <div id="bulkPreviewList" class="space-y-2.5 pt-2"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB: QUESTION BANK -->
+      <div id="admin-tab-questions" class="hidden space-y-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+          <div class="flex items-center justify-between mb-4">
+            <h2 id="qFormTitle" class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="plus-circle" class="w-5 h-5 text-indigo-600"></i>
+              Add Single Question
+            </h2>
+            <button id="cancelEditBtn" class="hidden text-xs font-semibold text-slate-500 hover:text-slate-800 px-3 py-1.5 rounded-lg bg-slate-100">Cancel Edit</button>
+          </div>
+
+          <form id="questionForm" class="space-y-4">
+            <input type="hidden" id="editQId" value="" />
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div>
+                <label for="inputQType" class="block text-sm font-semibold text-slate-700 mb-1">Question Type</label>
+                <select id="inputQType" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="mcq">MCQ (Options A–D)</option>
+                  <option value="short">Short Question (Typed)</option>
+                </select>
+              </div>
+              <div>
+                <label for="inputQCat" class="block text-sm font-semibold text-slate-700 mb-1">Subject</label>
+                <select id="inputQCat" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+              </div>
+              <div class="sm:col-span-2">
+                <label for="inputQText" class="block text-sm font-semibold text-slate-700 mb-1">Question</label>
+                <input id="inputQText" required type="text" placeholder="Enter your MCQ or Short Question..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+
+            <!-- MCQ Options Section -->
+            <div id="mcqFieldsWrap" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="inputOpt0" class="block text-xs font-semibold text-slate-600 mb-1">Option A</label>
+                  <input id="inputOpt0" required type="text" placeholder="Option A" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label for="inputOpt1" class="block text-xs font-semibold text-slate-600 mb-1">Option B</label>
+                  <input id="inputOpt1" required type="text" placeholder="Option B" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label for="inputOpt2" class="block text-xs font-semibold text-slate-600 mb-1">Option C</label>
+                  <input id="inputOpt2" required type="text" placeholder="Option C" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+                <div>
+                  <label for="inputOpt3" class="block text-xs font-semibold text-slate-600 mb-1">Option D</label>
+                  <input id="inputOpt3" required type="text" placeholder="Option D" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label for="inputCorrect" class="block text-sm font-semibold text-slate-700 mb-1">Correct Answer</label>
+                  <select id="inputCorrect" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="0">Option A</option>
+                    <option value="1">Option B</option>
+                    <option value="2">Option C</option>
+                    <option value="3">Option D</option>
+                  </select>
+                </div>
+                <div class="sm:col-span-2">
+                  <label for="inputExp" class="block text-sm font-semibold text-slate-700 mb-1">Note / Explanation (Optional)</label>
+                  <input id="inputExp" type="text" placeholder="Visible to Admin when checking papers" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Short Question Section -->
+            <div id="shortFieldsWrap" class="hidden grid grid-cols-1 sm:grid-cols-4 gap-4">
+              <div>
+                <label for="inputQMarks" class="block text-sm font-semibold text-slate-700 mb-1">Marks</label>
+                <input id="inputQMarks" type="number" min="1" max="50" value="2" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div class="sm:col-span-3">
+                <label for="inputModelAns" class="block text-sm font-semibold text-slate-700 mb-1">Sample / Model Answer (Optional — Admin Only)</label>
+                <textarea id="inputModelAns" rows="2" placeholder="Reference answer shown only when Admin checks the paper..." class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+              </div>
+            </div>
+
+            <div class="flex justify-end">
+              <button type="submit" id="saveQBtn" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Add Question</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <h3 class="text-lg font-extrabold text-slate-900">Saved Questions (<span id="manageCount">0</span>)</h3>
+            <button id="resetBankBtn" class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition">Reset Defaults</button>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="manageSearch" type="text" placeholder="Search questions..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <select id="manageFilterCat" class="sm:w-52 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+          <div id="manageList" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB: CHECK SUBMISSIONS -->
+      <div id="admin-tab-results" class="hidden space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">Student Submissions & Checking</h2>
+              <p class="text-xs text-slate-500">Click "Check Paper" on any row to review every answer and violation log.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="copySheetBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Sheet
+              </button>
+              <button id="printSheetBtn" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="printer" class="w-3.5 h-3.5"></i> Print / PDF Sheet
+              </button>
+              <button id="exportCsvBtn" class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Export CSV
+              </button>
+              <button id="clearHistoryBtn" class="px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-bold transition">Clear All</button>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="adminResultSearch" type="text" placeholder="Search student name or roll no..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <select id="adminResultFilterReason" class="sm:w-52 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">All Submissions</option>
+              <option value="In Progress">In Progress (Live / Unsubmitted)</option>
+              <option value="Violation">Auto-Submitted (Violation)</option>
+              <option value="Time Up">Auto-Submitted (Time Up)</option>
+              <option value="Manual">Submitted Manually</option>
+            </select>
+          </div>
+
+          <div id="adminResultsContainer"></div>
+        </div>
+      </div>
+
+      <!-- ADMIN TAB: SETTINGS -->
+      <div id="admin-tab-settings" class="hidden space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+            <h3 class="text-lg font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+              <i data-lucide="shield-alert" class="w-5 h-5 text-indigo-600"></i>
+              Exam & Anti-Cheat Rules
+            </h3>
+            <form id="settingsForm" class="space-y-4">
+              <div>
+                <label for="setDefaultPass" class="block text-sm font-semibold text-slate-700 mb-1">Passing Percentage (%)</label>
+                <input id="setDefaultPass" type="number" min="10" max="100" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label for="setViolationLimit" class="block text-sm font-semibold text-slate-700 mb-1">Violation Limit (Auto-Submit)</label>
+                <select id="setViolationLimit" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                  <option value="1">Strict — Auto-submit on 1st violation</option>
+                  <option value="2">Moderate — Allow 1 warning, submit on 2nd</option>
+                  <option value="3">Lenient — Allow 2 warnings, submit on 3rd</option>
+                  <option value="0">Disabled — Log only, do not auto-submit</option>
+                </select>
+              </div>
+              <label class="flex items-start gap-2.5 cursor-pointer select-none pt-1">
+                <input id="setShowResults" type="checkbox" class="w-4 h-4 mt-0.5 rounded border-slate-300 text-indigo-600" />
+                <span class="text-sm text-slate-700">
+                  <span class="font-semibold block">Show score to students after submit</span>
+                  <span class="text-xs text-slate-500">Keep unchecked so only Admin can see answers and marks.</span>
+                </span>
+              </label>
+              <label class="flex items-start gap-2.5 cursor-pointer select-none">
+                <input id="setShuffleQ" type="checkbox" class="w-4 h-4 mt-0.5 rounded border-slate-300 text-indigo-600" />
+                <span class="text-sm text-slate-700">
+                  <span class="font-semibold block">Shuffle questions for each student</span>
+                </span>
+              </label>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition">Save Exam Rules</button>
+            </form>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
+            <h3 class="text-lg font-extrabold text-slate-900 mb-4 flex items-center gap-2">
+              <i data-lucide="key-round" class="w-5 h-5 text-indigo-600"></i>
+              Change Admin Password
+            </h3>
+            <form id="passwordForm" class="space-y-4">
+              <div>
+                <label for="setOldPass" class="block text-sm font-semibold text-slate-700 mb-1">Current Password</label>
+                <input id="setOldPass" required type="password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <div>
+                <label for="setNewPass" class="block text-sm font-semibold text-slate-700 mb-1">New Password (min 4 characters)</label>
+                <input id="setNewPass" required minlength="4" type="password" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition">Update Password</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Cloud Sync Status & Config Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <i data-lucide="cloud" class="w-5 h-5 text-indigo-600"></i>
+              Multi-Device Cloud Sync (Firebase)
+            </h3>
+            <span id="settingsCloudStatus" class="text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800">Not Connected (Local Only)</span>
+          </div>
+          <p class="text-xs sm:text-sm text-slate-600">To let students on different mobiles and laptops see your subjects and send all papers to your Admin Panel automatically, paste your free Firebase Firestore config inside <code class="px-1.5 py-0.5 rounded bg-slate-100 font-mono text-indigo-700">FIREBASE_CONFIG</code> near the top of the script in <code class="px-1.5 py-0.5 rounded bg-slate-100 font-mono text-indigo-700">index.html</code> before uploading to Netlify or GitHub Pages.</p>
+          <div class="text-xs text-slate-500 bg-slate-50 border border-slate-200 rounded-xl p-3 font-mono overflow-x-auto whitespace-pre">const FIREBASE_CONFIG = {
+  apiKey: "YOUR_API_KEY",
+  authDomain: "YOUR_PROJECT.firebaseapp.com",
+  projectId: "YOUR_PROJECT_ID"
+};</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="text-center text-xs text-slate-400 py-5 no-print">
+    TestPro Exam — Online Examination Portal
+  </footer>
+
+  <script>
+    // =====================================================================
+    // CLOUD SYNC SETUP (For multiple students on different mobiles/laptops)
+    // Paste your free Firebase Web App config below, then upload index.html
+    // to Netlify Drop or GitHub Pages. Leave empty for local-only mode.
+    // =====================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyD09usZMufj0qPR_PH2OtFIpJCBZWfSWoY",
+      authDomain: "test-system-e0c6b.firebaseapp.com",
+      projectId: "test-system-e0c6b",
+      storageBucket: "test-system-e0c6b.firebasestorage.app",
+      messagingSenderId: "389271414259",
+      appId: "1:389271414259:web:78b4658fd5b07649d99e86",
+      measurementId: "G-9330JL8MT6"
+    };
+
+    let cloudDb = null;
+    let cloudEnabled = false;
+
+    function updateCloudBadges() {
+      const b = document.getElementById('cloudBadge');
+      const sb = document.getElementById('settingsCloudStatus');
+      if (cloudEnabled) {
+        if (b) b.outerHTML = `<span id="cloudBadge" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Live Cloud</span>`;
+        if (sb) {
+          sb.textContent = 'Connected — Live Multi-Device Sync Active';
+          sb.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700';
+        }
+      } else {
+        if (b) b.outerHTML = `<span id="cloudBadge" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span> Local Mode</span>`;
+        if (sb) {
+          sb.textContent = 'Not Connected (Local Only)';
+          sb.className = 'text-xs font-bold px-3 py-1 rounded-full bg-amber-100 text-amber-800';
+        }
+      }
+    }
+
+    function initCloudSync() {
+      try {
+        if (typeof firebase === 'undefined' || !FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.projectId) {
+          cloudEnabled = false;
+          updateCloudBadges();
+          return;
+        }
+        if (!firebase.apps.length) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        cloudDb = firebase.firestore();
+        cloudEnabled = true;
+        updateCloudBadges();
+
+        // Real-time listeners for live sync across all mobiles & laptops
+        cloudDb.collection('testpro_config').doc('main').onSnapshot(doc => {
+          if (!doc.exists) return;
+          const data = doc.data() || {};
+          if (Array.isArray(data.subjects)) {
+            state.subjects = data.subjects;
+            saveStorage(STORAGE_KEYS.subjects, state.subjects, true);
+          }
+          if (Array.isArray(data.questions)) {
+            state.questions = data.questions;
+            saveStorage(STORAGE_KEYS.questions, state.questions, true);
+          }
+          if (data.settings && typeof data.settings === 'object') {
+            state.settings = { ...DEFAULT_SETTINGS, ...data.settings };
+            saveStorage(STORAGE_KEYS.settings, state.settings, true);
+          }
+          if (state.view === 'home') renderStudentHome();
+          if (state.view === 'admin') renderAdmin();
+        }, () => {});
+
+        cloudDb.collection('testpro_submissions').orderBy('createdAt', 'desc').onSnapshot(snap => {
+          const list = [];
+          snap.forEach(d => list.push({ id: d.id, ...d.data() }));
+          state.submissions = list;
+          saveStorage(STORAGE_KEYS.submissions, state.submissions, true);
+          if (state.view === 'home') renderStudentHome();
+          if (state.view === 'admin' && state.adminTab === 'results') renderAdminResults();
+          if (state.view === 'admin') {
+            document.getElementById('adminStatAttempts').textContent = state.submissions.length;
+            document.getElementById('adminStatViolations').textContent = state.submissions.filter(s => s.reason === 'Violation' || (s.violations && s.violations.length > 0)).length;
+          }
+        }, () => {});
+      } catch (err) {
+        cloudEnabled = false;
+        updateCloudBadges();
+      }
+    }
+
+    function pushConfigToCloud() {
+      if (!cloudEnabled || !cloudDb) return;
+      try {
+        cloudDb.collection('testpro_config').doc('main').set({
+          subjects: state.subjects,
+          questions: state.questions,
+          settings: state.settings,
+          updatedAt: Date.now()
+        }, { merge: true }).catch(() => {});
+      } catch (e) {}
+    }
+
+    function pushSubmissionToCloud(record) {
+      if (!cloudEnabled || !cloudDb) return;
+      try {
+        cloudDb.collection('testpro_submissions').doc(record.id).set({
+          ...record,
+          createdAt: Date.now()
+        }).catch(() => {});
+      } catch (e) {}
+    }
+
+    function deleteSubmissionFromCloud(id) {
+      if (!cloudEnabled || !cloudDb) return;
+      try {
+        cloudDb.collection('testpro_submissions').doc(id).delete().catch(() => {});
+      } catch (e) {}
+    }
+
+    const DEFAULT_SUBJECTS = [
+      { id: 'sub_cs', name: 'Computer Science', description: 'CPU, data structures, HTTP & web basics', minutes: 4, active: true },
+      { id: 'sub_gk', name: 'General Knowledge', description: 'World facts, geography & science', minutes: 4, active: true },
+      { id: 'sub_math', name: 'Mathematics', description: 'Percentages, algebra & geometry', minutes: 5, active: true },
+      { id: 'sub_eng', name: 'English', description: 'Grammar, spelling & vocabulary', minutes: 4, active: true }
+    ];
+
+    const DEFAULT_QUESTIONS = [
+      { id: 'q1', category: 'Computer Science', text: 'What does CPU stand for?', options: ['Central Processing Unit', 'Computer Personal Unit', 'Central Program Utility', 'Core Processing User'], correct: 0, explanation: 'CPU executes program instructions.' },
+      { id: 'q2', category: 'Computer Science', text: 'Which data structure follows LIFO (Last In, First Out)?', options: ['Queue', 'Stack', 'Linked List', 'Binary Tree'], correct: 1, explanation: 'A stack pushes and pops from the top.' },
+      { id: 'q3', category: 'Computer Science', text: 'Which HTTP status code indicates "Not Found"?', options: ['200', '301', '404', '500'], correct: 2, explanation: '404 means resource not found.' },
+      { id: 'q4', category: 'Computer Science', text: 'Which language is primarily used to style web pages?', options: ['HTML', 'CSS', 'SQL', 'Python'], correct: 1, explanation: 'CSS styles web pages.' },
+      { id: 'q5', category: 'General Knowledge', text: 'Which is the largest planet in our solar system?', options: ['Earth', 'Mars', 'Jupiter', 'Saturn'], correct: 2, explanation: 'Jupiter is the largest planet.' },
+      { id: 'q6', category: 'General Knowledge', text: 'What is the capital city of Pakistan?', options: ['Lahore', 'Karachi', 'Islamabad', 'Peshawar'], correct: 2, explanation: 'Islamabad is the capital of Pakistan.' },
+      { id: 'q7', category: 'General Knowledge', text: 'Which gas makes up the largest percentage of Earth’s atmosphere?', options: ['Oxygen', 'Carbon Dioxide', 'Nitrogen', 'Argon'], correct: 2, explanation: 'Nitrogen is ~78% of the atmosphere.' },
+      { id: 'q8', category: 'General Knowledge', text: 'How many continents are there on Earth?', options: ['5', '6', '7', '8'], correct: 2, explanation: 'There are 7 continents.' },
+      { id: 'q9', category: 'Mathematics', text: 'What is 15% of 200?', options: ['20', '25', '30', '35'], correct: 2, explanation: '0.15 × 200 = 30.' },
+      { id: 'q10', category: 'Mathematics', text: 'If 3x + 5 = 20, what is the value of x?', options: ['3', '4', '5', '6'], correct: 2, explanation: '3x = 15 → x = 5.' },
+      { id: 'q11', category: 'Mathematics', text: 'What is the square root of 144?', options: ['10', '11', '12', '14'], correct: 2, explanation: '12 × 12 = 144.' },
+      { id: 'q12', category: 'Mathematics', text: 'What is the sum of the interior angles of a triangle?', options: ['90°', '180°', '270°', '360°'], correct: 1, explanation: 'Triangle interior angles sum to 180°.' },
+      { id: 'q13', category: 'English', text: 'Choose the synonym for "Abundant".', options: ['Scarce', 'Plentiful', 'Tiny', 'Fragile'], correct: 1, explanation: 'Abundant means plentiful.' },
+      { id: 'q14', category: 'English', text: 'Select the correctly spelled word:', options: ['Definately', 'Definitely', 'Definatly', 'Definetly'], correct: 1, explanation: 'Correct spelling is definitely.' },
+      { id: 'q15', category: 'English', text: 'Which sentence is grammatically correct?', options: ['She don’t like coffee.', 'She doesn’t likes coffee.', 'She doesn’t like coffee.', 'She not like coffee.'], correct: 2, explanation: 'Use "doesn’t" + base verb "like".' },
+      { id: 'q16', category: 'English', text: 'What is the antonym of "Optimistic"?', options: ['Hopeful', 'Cheerful', 'Pessimistic', 'Confident'], correct: 2, explanation: 'Pessimistic is the opposite.' }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      passPercent: 60,
+      violationLimit: 1, // 1 = auto-submit on 1st violation
+      showResultsToStudent: false, // Answers hidden from students by default
+      shuffleQuestions: true,
+      adminPass: 'admin123'
+    };
+
+    const STORAGE_KEYS = {
+      subjects: 'testpro_exam_subjects_v3',
+      questions: 'testpro_exam_questions_v3',
+      submissions: 'testpro_exam_submissions_v3',
+      settings: 'testpro_exam_settings_v3',
+      user: 'testpro_exam_user_v3'
+    };
+
+    const LETTERS = ['A', 'B', 'C', 'D'];
+
+    const state = {
+      view: 'login',
+      adminTab: 'subjects',
+      user: null,
+      subjects: [],
+      questions: [],
+      submissions: [],
+      settings: { ...DEFAULT_SETTINGS },
+      selectedSubjects: new Set(),
+      session: null,
+      lastSubmission: null,
+      parsedBulk: [],
+      modalAction: null,
+      lastViolationAt: 0
+    };
+
+    function loadStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) { return fallback; }
+    }
+
+    function saveStorage(key, val, skipCloud = false) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+      if (!skipCloud && cloudEnabled) {
+        if (key === STORAGE_KEYS.subjects || key === STORAGE_KEYS.questions || key === STORAGE_KEYS.settings) {
+          pushConfigToCloud();
+        }
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    }
+
+    function formatTime(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function getActiveSubjects() {
+      return state.subjects.filter(s => s.active);
+    }
+
+    let toastTimer = null;
+    function showToast(msg, type = 'success') {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toastInner');
+      document.getElementById('toastMsg').textContent = msg;
+      inner.className = `px-4 py-2.5 rounded-xl shadow-xl text-sm font-semibold text-white flex items-center gap-2 ${
+        type === 'error' ? 'bg-rose-600' : type === 'warn' ? 'bg-amber-600' : 'bg-slate-900'
+      }`;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2600);
+    }
+
+    function openConfirmModal(title, message, confirmText, onConfirm, isDanger = false) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalMessage').textContent = message;
+      const btn = document.getElementById('modalConfirm');
+      btn.textContent = confirmText || 'Confirm';
+      btn.className = `px-4 py-2 rounded-xl text-sm font-semibold text-white transition ${isDanger ? 'bg-rose-600 hover:bg-rose-700' : 'bg-indigo-600 hover:bg-indigo-700'}`;
+      document.getElementById('modalIconWrap').className = `w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${isDanger ? 'bg-rose-100 text-rose-600' : 'bg-indigo-100 text-indigo-600'}`;
+      state.modalAction = onConfirm;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      state.modalAction = null;
+    }
+
+    function renderHeaderNav() {
+      const nav = document.getElementById('headerNav');
+      if (!state.user) {
+        nav.innerHTML = `<span class="text-xs font-semibold text-slate-500 px-2">Sign in to continue</span>`;
+        return;
+      }
+      if (state.user.role === 'admin') {
+        nav.innerHTML = `
+          <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-slate-900 text-white">
+            <i data-lucide="shield" class="w-3.5 h-3.5"></i> Admin Mode
+          </span>
+          <button id="logoutBtn" class="px-3 py-1.5 rounded-lg text-sm font-semibold text-rose-300 hover:bg-rose-500/20 hover:text-rose-200 flex items-center gap-1.5 whitespace-nowrap transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+          </button>`;
+      } else {
+        nav.innerHTML = `
+          <span class="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-white/10 text-indigo-200 border border-white/15">
+            <i data-lucide="user" class="w-3.5 h-3.5"></i> ${escapeHtml(state.user.name)}
+          </span>
+          <button id="logoutBtn" class="px-3 py-1.5 rounded-lg text-sm font-semibold text-rose-300 hover:bg-rose-500/20 hover:text-rose-200 flex items-center gap-1.5 whitespace-nowrap transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i> Logout
+          </button>`;
+      }
+      const lo = document.getElementById('logoutBtn');
+      if (lo) lo.addEventListener('click', handleLogout);
+      lucide.createIcons();
+    }
+
+    function handleLogout() {
+      const doLogout = () => {
+        stopTimer();
+        state.session = null;
+        state.user = null;
+        state.selectedSubjects.clear();
+        saveStorage(STORAGE_KEYS.user, null);
+        switchView('login');
+        showToast('Logged out');
+      };
+      if (state.view === 'test' && state.session && !state.session.submitted) {
+        openConfirmModal('Leave active exam?', 'Leaving will end your current test.', 'Logout', doLogout, true);
+      } else {
+        doLogout();
+      }
+    }
+
+    function switchView(viewName) {
+      state.view = viewName;
+      ['login', 'home', 'test', 'submitted', 'admin'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+      });
+      renderHeaderNav();
+      if (viewName === 'home') renderStudentHome();
+      if (viewName === 'submitted') renderSubmittedScreen();
+      if (viewName === 'admin') renderAdmin();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    // STUDENT HOME (MULTI-SUBJECT SELECTION)
+    function renderStudentHome() {
+      if (!state.user || state.user.role !== 'student') { switchView('login'); return; }
+      document.getElementById('heroStudentName').textContent = state.user.name;
+
+      const vl = state.settings.violationLimit;
+      document.getElementById('heroRuleViolation').textContent = vl === 1
+        ? '• Auto-submits on 1st violation'
+        : vl > 1 ? `• Auto-submits on ${vl} violations` : '• Violations are logged for Admin';
+      document.getElementById('heroRuleHidden').textContent = state.settings.showResultsToStudent
+        ? '• Instant result visible after submit'
+        : '• Answers are kept private';
+
+      const activeSubs = getActiveSubjects();
+      // Remove any stale selected subjects that were deleted or hidden
+      const activeNames = new Set(activeSubs.map(s => s.name));
+      [...state.selectedSubjects].forEach(n => { if (!activeNames.has(n)) state.selectedSubjects.delete(n); });
+
+      const wrap = document.getElementById('studentSubjectCards');
+      if (activeSubs.length === 0) {
+        wrap.innerHTML = `<div class="col-span-full bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-8 text-center text-sm text-slate-500">No subjects are currently available. Please check back later.</div>`;
+      } else {
+        wrap.innerHTML = activeSubs.map(s => {
+          const cnt = state.questions.filter(q => q.category === s.name).length;
+          const picked = state.selectedSubjects.has(s.name);
+          const mins = s.minutes || 5;
+          return `
+            <button type="button" data-toggle-pick="${escapeHtml(s.name)}" class="sub-card text-left rounded-2xl border-2 ${picked ? 'picked border-indigo-600' : 'border-slate-200 bg-white hover:border-indigo-300'} p-4 flex flex-col justify-between">
+              <div class="flex items-start justify-between gap-2 w-full">
+                <div>
+                  <div class="font-bold text-slate-900 text-sm sm:text-base">${escapeHtml(s.name)}</div>
+                  <p class="text-xs text-slate-500 mt-0.5">${escapeHtml(s.description || 'Multiple choice questions')}</p>
+                </div>
+                <span class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 ${picked ? 'bg-indigo-600 border-indigo-600 text-white' : 'border-slate-300 bg-white'}">
+                  ${picked ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : ''}
+                </span>
+              </div>
+              <div class="flex items-center gap-2 mt-4">
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">${cnt} MCQs</span>
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">${mins} min</span>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        wrap.querySelectorAll('[data-toggle-pick]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const name = btn.dataset.togglePick;
+            if (state.selectedSubjects.has(name)) state.selectedSubjects.delete(name);
+            else state.selectedSubjects.add(name);
+            renderStudentHome();
+          });
+        });
+      }
+
+      // Totals
+      const pickedSubs = activeSubs.filter(s => state.selectedSubjects.has(s.name));
+      const totalQs = pickedSubs.reduce((sum, s) => sum + state.questions.filter(q => q.category === s.name).length, 0);
+      const totalMins = pickedSubs.reduce((sum, s) => sum + (parseInt(s.minutes, 10) || 5), 0);
+
+      document.getElementById('sumSubs').textContent = `${pickedSubs.length} Subject${pickedSubs.length === 1 ? '' : 's'}`;
+      document.getElementById('sumQs').textContent = `${totalQs} Qs`;
+      document.getElementById('sumTime').textContent = `${totalMins} min`;
+      document.getElementById('startTestBtn').disabled = totalQs === 0;
+
+      // Render Student's submitted records (no answers/scores if hidden)
+      const myName = state.user.name.trim().toLowerCase();
+      const mySubs = state.submissions.filter(h => (h.student || '').trim().toLowerCase() === myName);
+      const listEl = document.getElementById('studentAttemptsList');
+      if (mySubs.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-slate-500">You have not submitted any test yet.</p>`;
+      } else {
+        listEl.innerHTML = `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
+                  <th class="py-2 pr-4">Subjects</th>
+                  <th class="py-2 pr-4">Attempted</th>
+                  <th class="py-2 pr-4">Status</th>
+                  <th class="py-2 pr-4">Date</th>
+                  ${state.settings.showResultsToStudent ? '<th class="py-2">Score</th>' : ''}
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${mySubs.map(h => `
+                  <tr>
+                    <td class="py-2.5 pr-4 font-semibold text-slate-800">${escapeHtml(h.subjects.join(', '))}</td>
+                    <td class="py-2.5 pr-4 text-slate-600">${h.correct + h.wrong}/${h.total}</td>
+                    <td class="py-2.5 pr-4">
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${h.reason === 'Violation' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
+                        ${h.reason === 'Violation' ? 'Violation Submit' : h.reason === 'Time Up' ? 'Time Up' : 'Submitted'}
+                      </span>
+                    </td>
+                    <td class="py-2.5 pr-4 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(h.timestamp)}</td>
+                    ${state.settings.showResultsToStudent ? `<td class="py-2.5 font-bold text-indigo-700">${h.percent}% (${h.correct}/${h.total})</td>` : ''}
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      }
+      lucide.createIcons();
+    }
+
+    // ACTIVE TEST + ANTI-CHEAT
+    function stopTimer() {
+      if (state.session && state.session.timerId) {
+        clearInterval(state.session.timerId);
+        state.session.timerId = null;
+      }
+    }
+
+    function startCombinedTest() {
+      const pickedSubs = getActiveSubjects().filter(s => state.selectedSubjects.has(s.name));
+      let items = [];
+      pickedSubs.forEach(s => {
+        const subQs = state.questions.filter(q => q.category === s.name);
+        items.push(...subQs);
+      });
+      if (items.length === 0) {
+        showToast('No questions found in selected subjects.', 'error');
+        return;
+      }
+      if (state.settings.shuffleQuestions) items = shuffleArray(items);
+
+      const totalMins = pickedSubs.reduce((sum, s) => sum + (parseInt(s.minutes, 10) || 5), 0);
+      const durationSec = Math.max(60, totalMins * 60);
+
+      stopTimer();
+      state.session = {
+        id: 'sub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        student: state.user.name,
+        roll: state.user.roll || '',
+        subjects: pickedSubs.map(s => s.name),
+        items,
+        answers: {},
+        flagged: {},
+        violations: [],
+        currentIndex: 0,
+        startedAt: Date.now(),
+        durationSec,
+        remainingSec: durationSec,
+        timerId: null,
+        submitted: false
+      };
+
+      state.session.timerId = setInterval(() => {
+        if (!state.session || state.session.submitted) return;
+        state.session.remainingSec -= 1;
+        updateTimerUI();
+        if (state.session.remainingSec <= 0) {
+          finishTest('Time Up');
+        }
+      }, 1000);
+
+      // Auto-request fullscreen so other browser tabs are hidden during exam
+      try {
+        if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+          document.documentElement.requestFullscreen().then(() => {
+            if (state.session) state.session.wasFullscreen = true;
+          }).catch(() => {});
+        }
+      } catch (e) {}
+
+      // Immediately save an "In Progress" live record so even unsubmitted attempts appear in Admin Panel
+      syncLiveSession('In Progress');
+
+      switchView('test');
+      renderActiveQuestion();
+      updateTimerUI();
+      updateViolationBanner();
+    }
+
+    function updateTimerUI() {
+      if (!state.session) return;
+      const box = document.getElementById('timerBox');
+      const rem = state.session.remainingSec;
+      document.getElementById('timerDisplay').textContent = formatTime(rem);
+      if (rem <= 20) {
+        box.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-rose-100 text-rose-700 font-mono text-sm font-extrabold animate-pulse';
+      } else if (rem <= 60) {
+        box.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-100 text-amber-800 font-mono text-sm font-extrabold';
+      } else {
+        box.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-slate-100 text-slate-800 font-mono text-sm font-extrabold';
+      }
+    }
+
+    function updateViolationBanner() {
+      if (!state.session) return;
+      const count = state.session.violations.length;
+      const limit = state.settings.violationLimit;
+      const txt = document.getElementById('violationStatusText');
+      if (limit === 0) {
+        txt.textContent = `Proctoring Logged: ${count} warning(s) recorded.`;
+      } else if (limit === 1) {
+        txt.textContent = 'Strict Mode Active: Switching tab, minimizing, copy, or right-click will AUTO-SUBMIT your test.';
+      } else {
+        txt.textContent = `Violations: ${count} / ${limit} — Reaching ${limit} will auto-submit your test.`;
+      }
+    }
+
+    function recordViolation(type) {
+      if (state.view !== 'test' || !state.session || state.session.submitted) return;
+      // Ignore duplicate blur+visibilitychange fired within 700ms
+      const now = Date.now();
+      if (now - state.lastViolationAt < 700) return;
+      state.lastViolationAt = now;
+
+      state.session.violations.push({
+        type,
+        time: new Date().toLocaleTimeString()
+      });
+      updateViolationBanner();
+
+      const limit = state.settings.violationLimit;
+      if (limit > 0 && state.session.violations.length >= limit) {
+        showToast(`Violation (${type}) detected! Auto-submitting test.`, 'error');
+        finishTest('Violation');
+      } else {
+        syncLiveSession('In Progress');
+        showToast(`Warning: ${type} detected! (${state.session.violations.length}/${limit || '∞'})`, 'warn');
+      }
+    }
+
+    function renderActiveQuestion() {
+      const s = state.session;
+      if (!s) return;
+      const total = s.items.length;
+      const idx = s.currentIndex;
+      const q = s.items[idx];
+
+      document.getElementById('testBadgeStudent').textContent = s.roll ? `${s.student} (${s.roll})` : s.student;
+      document.getElementById('testProgressText').textContent = `Question ${idx + 1} of ${total}`;
+      document.getElementById('testProgressBar').style.width = `${Math.round(((idx + 1) / total) * 100)}%`;
+      document.getElementById('qCategoryBadge').textContent = q.category;
+      document.getElementById('qText').textContent = q.text;
+
+      const isFlagged = Boolean(s.flagged[q.id]);
+      const flagBtn = document.getElementById('flagBtn');
+      flagBtn.className = isFlagged
+        ? 'text-xs font-bold px-3 py-1.5 rounded-lg border border-amber-400 bg-amber-50 text-amber-700 flex items-center gap-1.5 transition'
+        : 'text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-amber-50 hover:border-amber-300 hover:text-amber-700 flex items-center gap-1.5 transition';
+      document.getElementById('flagBtnText').textContent = isFlagged ? 'Flagged' : 'Flag for Review';
+
+      const optWrap = document.getElementById('optionsContainer');
+      if (q.type === 'short') {
+        const curText = typeof s.answers[q.id] === 'string' ? s.answers[q.id] : '';
+        const qMarks = parseInt(q.marks, 10) || 2;
+        document.getElementById('qCategoryBadge').textContent = `${q.category} • Short Q (${qMarks} Marks)`;
+        optWrap.innerHTML = `
+          <div class="space-y-2">
+            <label for="shortAnswerBox" class="block text-xs font-bold uppercase tracking-wider text-indigo-300">Write Your Answer Below (${qMarks} Marks)</label>
+            <textarea id="shortAnswerBox" rows="6" placeholder="Type your short answer here..." class="w-full px-4 py-3 rounded-2xl border-2 border-indigo-400/30 text-sm sm:text-base leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-400">${escapeHtml(curText)}</textarea>
+            <div class="flex items-center justify-between text-[11px] text-slate-400">
+              <span>Auto-saved live while typing</span>
+              <span id="shortCharCount">${curText.length} characters</span>
+            </div>
+          </div>`;
+        const box = document.getElementById('shortAnswerBox');
+        box.addEventListener('input', () => {
+          s.answers[q.id] = box.value;
+          document.getElementById('shortCharCount').textContent = `${box.value.length} characters`;
+          clearTimeout(window.__shortSyncTimer);
+          window.__shortSyncTimer = setTimeout(() => {
+            syncLiveSession('In Progress');
+            // Update answered counter & navigator pill without losing textarea focus
+            const answeredNow = s.items.filter(it => it.type === 'short' ? (String(s.answers[it.id] || '').trim().length > 0) : (s.answers[it.id] !== undefined)).length;
+            const nc = document.getElementById('navCountAnswered');
+            const nu = document.getElementById('navCountUnanswered');
+            if (nc) nc.textContent = answeredNow;
+            if (nu) nu.textContent = s.items.length - answeredNow;
+          }, 450);
+        });
+      } else {
+        const selected = s.answers[q.id];
+        optWrap.innerHTML = (q.options || []).map((opt, i) => {
+          const isSel = selected === i;
+          return `
+            <button type="button" data-opt="${i}" class="option-card w-full text-left px-4 py-3.5 rounded-xl border-2 ${isSel ? 'selected border-indigo-600' : 'border-slate-200 bg-white'} flex items-center gap-3.5">
+              <span class="w-8 h-8 rounded-lg text-sm font-extrabold flex items-center justify-center shrink-0 ${isSel ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}">${LETTERS[i]}</span>
+              <span class="text-sm sm:text-base text-slate-800 font-medium">${escapeHtml(opt)}</span>
+            </button>`;
+        }).join('');
+
+        optWrap.querySelectorAll('[data-opt]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            s.answers[q.id] = parseInt(btn.dataset.opt, 10);
+            syncLiveSession('In Progress');
+            renderActiveQuestion();
+          });
+        });
+      }
+
+      document.getElementById('prevBtn').disabled = idx === 0;
+      document.getElementById('nextBtn').innerHTML = idx === total - 1
+        ? `Submit <i data-lucide="send" class="w-4 h-4"></i>`
+        : `Next <i data-lucide="chevron-right" class="w-4 h-4"></i>`;
+      const mp = document.getElementById('mPrevBtn');
+      const mn = document.getElementById('mNextBtn');
+      if (mp) mp.disabled = idx === 0;
+      if (mn) mn.innerHTML = idx === total - 1
+        ? `Submit <i data-lucide="send" class="w-4 h-4"></i>`
+        : `Next <i data-lucide="chevron-right" class="w-4 h-4"></i>`;
+
+      let ansCount = 0, flagCount = 0;
+      const navEl = document.getElementById('qNavigator');
+      navEl.innerHTML = s.items.map((item, i) => {
+        const answered = item.type === 'short' ? (String(s.answers[item.id] || '').trim().length > 0) : (s.answers[item.id] !== undefined);
+        const flagged = Boolean(s.flagged[item.id]);
+        if (answered) ansCount++;
+        if (flagged) flagCount++;
+        let cls = 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200';
+        if (i === idx) cls = 'bg-indigo-600 text-white border-indigo-600 ring-2 ring-indigo-200';
+        else if (flagged) cls = 'bg-amber-100 text-amber-800 border-amber-400';
+        else if (answered) cls = 'bg-emerald-100 text-emerald-800 border-emerald-400';
+        return `<button type="button" data-jump="${i}" class="h-9 rounded-lg border text-xs font-bold transition ${cls}">${i + 1}</button>`;
+      }).join('');
+
+      navEl.querySelectorAll('[data-jump]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          s.currentIndex = parseInt(btn.dataset.jump, 10);
+          renderActiveQuestion();
+        });
+      });
+
+      document.getElementById('navCountAnswered').textContent = ansCount;
+      document.getElementById('navCountFlagged').textContent = flagCount;
+      document.getElementById('navCountUnanswered').textContent = total - ansCount;
+      lucide.createIcons();
+    }
+
+    function buildSubmissionRecord(s, reason) {
+      const timeTakenSec = Math.max(1, Math.round((Date.now() - s.startedAt) / 1000));
+      let correct = 0, wrong = 0, skipped = 0;
+      let obtainedMarks = 0, totalMarks = 0, pendingShort = 0;
+      const paper = s.items.map(q => {
+        if (q.type === 'short') {
+          const maxM = parseInt(q.marks, 10) || 2;
+          totalMarks += maxM;
+          const typed = typeof s.answers[q.id] === 'string' ? s.answers[q.id].trim() : '';
+          if (!typed) { skipped++; }
+          else { pendingShort++; }
+          return {
+            type: 'short',
+            category: q.category,
+            text: q.text,
+            maxMarks: maxM,
+            givenMarks: 0,
+            graded: !typed,
+            modelAnswer: q.explanation || '',
+            userText: typed,
+            status: typed ? 'pending' : 'skipped'
+          };
+        }
+        totalMarks += 1;
+        const userAns = s.answers[q.id];
+        let status = 'skipped';
+        if (userAns === undefined) skipped++;
+        else if (userAns === q.correct) { correct++; obtainedMarks += 1; status = 'correct'; }
+        else { wrong++; status = 'wrong'; }
+        return {
+          type: 'mcq',
+          category: q.category,
+          text: q.text,
+          options: [...(q.options || [])],
+          correct: q.correct,
+          maxMarks: 1,
+          givenMarks: status === 'correct' ? 1 : 0,
+          explanation: q.explanation || '',
+          userAns: userAns === undefined ? null : userAns,
+          status
+        };
+      });
+      const safeTotal = totalMarks || 1;
+      const percent = Math.round((obtainedMarks / safeTotal) * 100);
+      const passed = percent >= state.settings.passPercent;
+      return {
+        id: s.id || ('sub_' + Date.now()),
+        student: s.student,
+        roll: s.roll || '',
+        subjects: [...s.subjects],
+        total: totalMarks,
+        correct: obtainedMarks,
+        wrong,
+        skipped,
+        pendingShort,
+        percent,
+        passed,
+        timeTakenSec,
+        reason,
+        violations: [...s.violations],
+        paper,
+        timestamp: new Date().toLocaleString()
+      };
+    }
+
+    function upsertLocalSubmission(record) {
+      const idx = state.submissions.findIndex(item => item.id === record.id);
+      if (idx !== -1) state.submissions[idx] = record;
+      else state.submissions.unshift(record);
+      saveStorage(STORAGE_KEYS.submissions, state.submissions, true);
+    }
+
+    function syncLiveSession(reason = 'In Progress') {
+      const s = state.session;
+      if (!s || s.submitted) return;
+      const record = buildSubmissionRecord(s, reason);
+      upsertLocalSubmission(record);
+      pushSubmissionToCloud(record);
+    }
+
+    function finishTest(reason = 'Manual') {
+      const s = state.session;
+      if (!s || s.submitted) return;
+      s.submitted = true;
+      stopTimer();
+
+      s.wasFullscreen = false;
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+
+      const record = buildSubmissionRecord(s, reason);
+
+      upsertLocalSubmission(record);
+      pushSubmissionToCloud(record);
+      state.lastSubmission = record;
+      state.session = null;
+      switchView('submitted');
+    }
+
+    function renderSubmittedScreen() {
+      const r = state.lastSubmission;
+      if (!r) { switchView('home'); return; }
+
+      const iconWrap = document.getElementById('subIconWrap');
+      const badge = document.getElementById('subReasonBadge');
+      const headline = document.getElementById('subHeadline');
+      const vioNote = document.getElementById('subViolationsNote');
+
+      if (r.reason === 'Violation') {
+        iconWrap.className = 'w-16 h-16 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto';
+        iconWrap.innerHTML = `<i data-lucide="shield-alert" class="w-9 h-9"></i>`;
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide bg-rose-100 text-rose-700';
+        badge.textContent = 'Auto-Submitted (Violation)';
+        headline.textContent = 'Test Submitted Due to Violation';
+        vioNote.textContent = `Logged event: ${r.violations.map(v => `${v.type} (${v.time})`).join(', ')}. This has been recorded for Admin review.`;
+        vioNote.classList.remove('hidden');
+      } else if (r.reason === 'Time Up') {
+        iconWrap.className = 'w-16 h-16 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center mx-auto';
+        iconWrap.innerHTML = `<i data-lucide="timer-off" class="w-9 h-9"></i>`;
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide bg-amber-100 text-amber-700';
+        badge.textContent = 'Auto-Submitted (Time Up)';
+        headline.textContent = 'Time Ended — Test Submitted';
+        vioNote.classList.add('hidden');
+      } else {
+        iconWrap.className = 'w-16 h-16 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto';
+        iconWrap.innerHTML = `<i data-lucide="check-circle-2" class="w-9 h-9"></i>`;
+        badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide bg-emerald-100 text-emerald-700';
+        badge.textContent = 'Submitted Successfully';
+        headline.textContent = 'Your Test Has Been Submitted';
+        vioNote.classList.add('hidden');
+      }
+
+      document.getElementById('subStudent').textContent = r.roll ? `${r.student} (${r.roll})` : r.student;
+      document.getElementById('subAttempted').textContent = `${r.correct + r.wrong} / ${r.total}`;
+      document.getElementById('subTime').textContent = formatTime(r.timeTakenSec);
+
+      const optScore = document.getElementById('optionalStudentScore');
+      if (state.settings.showResultsToStudent) {
+        optScore.classList.remove('hidden');
+        document.getElementById('optScoreText').textContent = `${r.correct} / ${r.total} (${r.percent}%) — ${r.passed ? 'Passed' : 'Needs Practice'}`;
+      } else {
+        optScore.classList.add('hidden');
+      }
+      lucide.createIcons();
+    }
+
+    // BULK MCQ PARSER
+    function parseBulkMcqs(rawText) {
+      const text = rawText.replace(/\r/g, '').trim();
+      if (!text) return [];
+      const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 0);
+      const parsed = [];
+      let cur = null;
+
+      function commit() {
+        if (cur && cur.text && cur.options.length >= 2 && cur.correct !== null && cur.correct < cur.options.length) {
+          while (cur.options.length < 4) cur.options.push('—');
+          parsed.push({
+            text: cur.text,
+            options: cur.options.slice(0, 4),
+            correct: cur.correct,
+            explanation: cur.explanation || ''
+          });
+        }
+        cur = null;
+      }
+
+      for (const line of lines) {
+        const ansMatch = line.match(/^(?:answer|ans|correct(?:\s+answer)?)\s*[:=-]\s*\(?([A-Da-d])\)?/i);
+        if (ansMatch && cur) {
+          cur.correct = ansMatch[1].toUpperCase().charCodeAt(0) - 65;
+          continue;
+        }
+        const expMatch = line.match(/^(?:explanation|note|reason)\s*[:=-]\s*(.+)/i);
+        if (expMatch && cur) {
+          cur.explanation = expMatch[1].trim();
+          continue;
+        }
+        const optMatch = line.match(/^\(?([A-Da-d])[\)\.\:\-]\s*(.+)/);
+        if (optMatch && cur && cur.options.length < 4) {
+          let optText = optMatch[2].trim();
+          if (optText.endsWith('*')) {
+            optText = optText.slice(0, -1).trim();
+            cur.correct = optMatch[1].toUpperCase().charCodeAt(0) - 65;
+          }
+          cur.options.push(optText);
+          continue;
+        }
+        // New question starts here
+        if (cur) commit();
+        const cleanedQ = line.replace(/^(?:Q\s*\d+|\d+)\s*[\)\.\:\-]\s*/i, '').trim();
+        cur = { text: cleanedQ, options: [], correct: null, explanation: '' };
+      }
+      if (cur) commit();
+      return parsed;
+    }
+
+    function renderBulkPreview() {
+      const text = document.getElementById('bulkTextarea').value;
+      const items = parseBulkMcqs(text);
+      state.parsedBulk = items;
+
+      const summary = document.getElementById('bulkParseSummary');
+      const importBtn = document.getElementById('importBulkBtn');
+      const list = document.getElementById('bulkPreviewList');
+
+      if (items.length === 0) {
+        summary.textContent = 'No complete MCQs detected yet. Include Question, A–D options, and Answer: A/B/C/D.';
+        summary.className = 'text-xs font-semibold text-amber-600';
+        importBtn.disabled = true;
+        list.innerHTML = '';
+        return;
+      }
+
+      summary.textContent = `Ready to import ${items.length} question(s)!`;
+      summary.className = 'text-sm font-bold text-emerald-600';
+      importBtn.disabled = state.subjects.length === 0;
+
+      list.innerHTML = items.map((q, i) => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs space-y-1.5">
+          <div class="font-bold text-slate-900">${i + 1}. ${escapeHtml(q.text)}</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1">
+            ${q.options.map((o, idx) => `
+              <div class="px-2 py-1 rounded-md ${idx === q.correct ? 'bg-emerald-100 text-emerald-800 font-bold' : 'bg-white text-slate-600'}">
+                ${LETTERS[idx]}) ${escapeHtml(o)} ${idx === q.correct ? '✓' : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ADMIN PANEL
+    function renderAdmin() {
+      if (!state.user || state.user.role !== 'admin') { switchView('login'); return; }
+
+      document.getElementById('adminStatSubjects').textContent = state.subjects.length;
+      document.getElementById('adminStatQuestions').textContent = state.questions.length;
+      document.getElementById('adminStatAttempts').textContent = state.submissions.length;
+      document.getElementById('adminStatViolations').textContent = state.submissions.filter(s => s.reason === 'Violation' || (s.violations && s.violations.length > 0)).length;
+
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        const active = btn.dataset.admintab === state.adminTab;
+        btn.className = `admin-tab-btn px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 transition ${
+          active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+        }`;
+      });
+
+      ['subjects', 'bulk', 'questions', 'results', 'settings'].forEach(t => {
+        document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== state.adminTab);
+      });
+
+      if (state.adminTab === 'subjects') renderAdminSubjects();
+      if (state.adminTab === 'bulk') renderAdminBulk();
+      if (state.adminTab === 'questions') renderAdminQuestions();
+      if (state.adminTab === 'results') renderAdminResults();
+      if (state.adminTab === 'settings') renderAdminSettings();
+      lucide.createIcons();
+    }
+
+    function renderAdminBulk() {
+      const sel = document.getElementById('bulkSubject');
+      const prev = sel.value;
+      sel.innerHTML = state.subjects.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('');
+      if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+      renderBulkPreview();
+    }
+
+    function renderAdminSubjects() {
+      const list = document.getElementById('adminSubjectsList');
+      if (state.subjects.length === 0) {
+        list.innerHTML = `<div class="col-span-full text-center py-8 text-sm text-slate-500">No subjects added yet.</div>`;
+        return;
+      }
+      list.innerHTML = state.subjects.map(s => {
+        const cnt = state.questions.filter(q => q.category === s.name).length;
+        return `
+          <div class="rounded-2xl border border-slate-200 p-4 flex items-start justify-between gap-3 bg-slate-50/40">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-slate-900 text-sm sm:text-base">${escapeHtml(s.name)}</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${s.active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${s.active ? 'Active' : 'Hidden'}</span>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">${escapeHtml(s.description || 'No description')}</p>
+              <div class="flex items-center gap-2 mt-2 text-[11px] font-semibold text-slate-600">
+                <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700">${cnt} MCQs</span>
+                <span class="px-2 py-0.5 rounded-md bg-white border border-slate-200">${s.minutes || 5} min timer</span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" data-toggle-sub="${s.id}" class="p-2 rounded-lg text-slate-500 hover:text-emerald-600 hover:bg-emerald-50 transition" title="${s.active ? 'Hide' : 'Activate'}">
+                <i data-lucide="${s.active ? 'eye' : 'eye-off'}" class="w-4 h-4"></i>
+              </button>
+              <button type="button" data-edit-sub="${s.id}" class="p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition" title="Edit">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button type="button" data-del-sub="${s.id}" class="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      list.querySelectorAll('[data-toggle-sub]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const s = state.subjects.find(item => item.id === btn.dataset.toggleSub);
+          if (!s) return;
+          s.active = !s.active;
+          saveStorage(STORAGE_KEYS.subjects, state.subjects);
+          renderAdminSubjects();
+          showToast(`${s.name} is now ${s.active ? 'Active' : 'Hidden'}`);
+        });
+      });
+      list.querySelectorAll('[data-edit-sub]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const s = state.subjects.find(item => item.id === btn.dataset.editSub);
+          if (!s) return;
+          document.getElementById('editSubId').value = s.id;
+          document.getElementById('inputSubName').value = s.name;
+          document.getElementById('inputSubDesc').value = s.description || '';
+          document.getElementById('inputSubMins').value = s.minutes || 5;
+          document.getElementById('inputSubActive').checked = s.active;
+          document.getElementById('subFormTitle').innerHTML = `<i data-lucide="pencil" class="w-5 h-5 text-indigo-600"></i> Edit Subject`;
+          document.getElementById('saveSubBtn').innerHTML = `<i data-lucide="save" class="w-4 h-4"></i> Update`;
+          document.getElementById('cancelSubEditBtn').classList.remove('hidden');
+          lucide.createIcons();
+        });
+      });
+      list.querySelectorAll('[data-del-sub]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const s = state.subjects.find(item => item.id === btn.dataset.delSub);
+          if (!s) return;
+          const cnt = state.questions.filter(q => q.category === s.name).length;
+          openConfirmModal(`Delete "${s.name}"?`, `This removes the subject and its ${cnt} question(s).`, 'Delete', () => {
+            state.subjects = state.subjects.filter(item => item.id !== s.id);
+            state.questions = state.questions.filter(q => q.category !== s.name);
+            saveStorage(STORAGE_KEYS.subjects, state.subjects);
+            saveStorage(STORAGE_KEYS.questions, state.questions);
+            renderAdmin();
+            showToast('Subject deleted');
+          }, true);
+        });
+      });
+      lucide.createIcons();
+    }
+
+    function resetSubjectForm() {
+      document.getElementById('subjectForm').reset();
+      document.getElementById('editSubId').value = '';
+      document.getElementById('inputSubMins').value = 5;
+      document.getElementById('inputSubActive').checked = true;
+      document.getElementById('subFormTitle').innerHTML = `<i data-lucide="folder-plus" class="w-5 h-5 text-indigo-600"></i> Add New Subject`;
+      document.getElementById('saveSubBtn').innerHTML = `<i data-lucide="plus" class="w-4 h-4"></i> Add`;
+      document.getElementById('cancelSubEditBtn').classList.add('hidden');
+      lucide.createIcons();
+    }
+
+    function renderAdminQuestions() {
+      const catSel = document.getElementById('inputQCat');
+      const prevCat = catSel.value;
+      catSel.innerHTML = state.subjects.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('');
+      if ([...catSel.options].some(o => o.value === prevCat)) catSel.value = prevCat;
+
+      const filterSel = document.getElementById('manageFilterCat');
+      const prevF = filterSel.value || 'ALL';
+      filterSel.innerHTML = `<option value="ALL">All Subjects</option>` +
+        state.subjects.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('');
+      if ([...filterSel.options].some(o => o.value === prevF)) filterSel.value = prevF;
+
+      const query = document.getElementById('manageSearch').value.trim().toLowerCase();
+      const catFilter = filterSel.value;
+      const filtered = state.questions.filter(q => {
+        const matchCat = catFilter === 'ALL' || q.category === catFilter;
+        const matchText = !query || q.text.toLowerCase().includes(query) || q.category.toLowerCase().includes(query);
+        return matchCat && matchText;
+      });
+
+      document.getElementById('manageCount').textContent = state.questions.length;
+      const list = document.getElementById('manageList');
+      if (filtered.length === 0) {
+        list.innerHTML = `<div class="text-center py-8 text-sm text-slate-500">No matching questions found.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtered.map(q => `
+        <div class="rounded-xl border border-slate-200 p-4 hover:border-indigo-200 transition">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-1 flex-1 min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">${escapeHtml(q.category)}</span>
+                <span class="inline-block text-[11px] font-bold px-2 py-0.5 rounded-full ${q.type === 'short' ? 'bg-sky-100 text-sky-700' : 'bg-slate-100 text-slate-600'}">${q.type === 'short' ? `Short Q • ${q.marks || 2} Marks` : 'MCQ • 1 Mark'}</span>
+              </div>
+              <p class="font-semibold text-slate-900 text-sm sm:text-base">${escapeHtml(q.text)}</p>
+              ${q.type === 'short'
+                ? `<div class="text-xs text-slate-500 pt-1">${q.explanation ? `<strong>Model Answer:</strong> ${escapeHtml(q.explanation)}` : 'Typed answer graded manually by Admin in Check Paper.'}</div>`
+                : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-2 text-xs text-slate-600">
+                    ${(q.options || []).map((o, i) => `
+                      <div class="px-2.5 py-1.5 rounded-lg ${i === q.correct ? 'bg-emerald-50 text-emerald-800 font-bold border border-emerald-200' : 'bg-slate-50'}">
+                        ${LETTERS[i]}. ${escapeHtml(o)}
+                      </div>`).join('')}
+                  </div>`
+              }
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-edit="${q.id}" class="p-2 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 transition" title="Edit">
+                <i data-lucide="pencil" class="w-4 h-4"></i>
+              </button>
+              <button type="button" data-del="${q.id}" class="p-2 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      list.querySelectorAll('[data-edit]').forEach(btn => btn.addEventListener('click', () => startEditQuestion(btn.dataset.edit)));
+      list.querySelectorAll('[data-del]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.del;
+          openConfirmModal('Delete Question?', 'Remove this question permanently?', 'Delete', () => {
+            state.questions = state.questions.filter(item => item.id !== id);
+            saveStorage(STORAGE_KEYS.questions, state.questions);
+            renderAdmin();
+            showToast('Question deleted');
+          }, true);
+        });
+      });
+      lucide.createIcons();
+    }
+
+    function toggleQuestionTypeFields() {
+      const isShort = document.getElementById('inputQType').value === 'short';
+      document.getElementById('mcqFieldsWrap').classList.toggle('hidden', isShort);
+      document.getElementById('shortFieldsWrap').classList.toggle('hidden', !isShort);
+      [0, 1, 2, 3].forEach(i => {
+        document.getElementById(`inputOpt${i}`).required = !isShort;
+      });
+    }
+
+    function startEditQuestion(id) {
+      const q = state.questions.find(item => item.id === id);
+      if (!q) return;
+      document.getElementById('editQId').value = q.id;
+      document.getElementById('inputQType').value = q.type === 'short' ? 'short' : 'mcq';
+      toggleQuestionTypeFields();
+      document.getElementById('inputQText').value = q.text;
+      document.getElementById('inputQCat').value = q.category;
+      if (q.type === 'short') {
+        document.getElementById('inputQMarks').value = q.marks || 2;
+        document.getElementById('inputModelAns').value = q.explanation || '';
+      } else {
+        (q.options || []).forEach((opt, i) => { document.getElementById(`inputOpt${i}`).value = opt; });
+        document.getElementById('inputCorrect').value = String(q.correct || 0);
+        document.getElementById('inputExp').value = q.explanation || '';
+      }
+      document.getElementById('qFormTitle').innerHTML = `<i data-lucide="pencil" class="w-5 h-5 text-indigo-600"></i> Edit Question`;
+      document.getElementById('saveQBtn').innerHTML = `<i data-lucide="save" class="w-4 h-4"></i> <span>Update Question</span>`;
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      lucide.createIcons();
+    }
+
+    function resetQuestionForm() {
+      document.getElementById('questionForm').reset();
+      document.getElementById('editQId').value = '';
+      document.getElementById('inputQType').value = 'mcq';
+      document.getElementById('inputQMarks').value = 2;
+      toggleQuestionTypeFields();
+      document.getElementById('qFormTitle').innerHTML = `<i data-lucide="plus-circle" class="w-5 h-5 text-indigo-600"></i> Add Single Question`;
+      document.getElementById('saveQBtn').innerHTML = `<i data-lucide="save" class="w-4 h-4"></i> <span>Add Question</span>`;
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      lucide.createIcons();
+    }
+
+    function renderAdminResults() {
+      const query = document.getElementById('adminResultSearch').value.trim().toLowerCase();
+      const reasonF = document.getElementById('adminResultFilterReason').value;
+      const filtered = state.submissions.filter(h => {
+        const matchR = reasonF === 'ALL' || h.reason === reasonF;
+        const matchQ = !query || (h.student || '').toLowerCase().includes(query) || (h.roll || '').toLowerCase().includes(query);
+        return matchR && matchQ;
+      });
+
+      document.getElementById('clearHistoryBtn').classList.toggle('hidden', state.submissions.length === 0);
+      document.getElementById('exportCsvBtn').classList.toggle('hidden', state.submissions.length === 0);
+      document.getElementById('copySheetBtn').classList.toggle('hidden', state.submissions.length === 0);
+      document.getElementById('printSheetBtn').classList.toggle('hidden', state.submissions.length === 0);
+
+      const wrap = document.getElementById('adminResultsContainer');
+      if (filtered.length === 0) {
+        wrap.innerHTML = `<div class="text-center py-10 text-sm text-slate-500">No student submissions yet.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = `
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase tracking-wide">
+                <th class="py-2.5 pr-4">Name</th>
+                <th class="py-2.5 pr-4">Subject</th>
+                <th class="py-2.5 pr-4">Marks</th>
+                <th class="py-2.5 pr-4">Percentage</th>
+                <th class="py-2.5 pr-4">Attempt Time</th>
+                <th class="py-2.5 pr-4">Violation</th>
+                <th class="py-2.5 pr-4">Status</th>
+                <th class="py-2.5 text-right no-print">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${filtered.map(h => {
+                const vCount = (h.violations || []).length;
+                const vText = vCount > 0 ? `${vCount} (${escapeHtml(h.violations[0].type)})` : (h.reason === 'Violation' ? 'Yes' : 'None');
+                const stBadge = h.reason === 'In Progress'
+                  ? 'bg-sky-100 text-sky-700'
+                  : h.reason === 'Violation'
+                    ? 'bg-rose-100 text-rose-700'
+                    : h.reason === 'Time Up'
+                      ? 'bg-amber-100 text-amber-700'
+                      : 'bg-emerald-100 text-emerald-700';
+                return `
+                <tr>
+                  <td class="py-3 pr-4 whitespace-nowrap">
+                    <div class="font-bold text-slate-900">${escapeHtml(h.student)}</div>
+                    <div class="text-[11px] text-slate-500">${escapeHtml(h.roll || 'No Roll No')}</div>
+                  </td>
+                  <td class="py-3 pr-4 text-xs text-slate-600 max-w-[180px] truncate">${escapeHtml((h.subjects || []).join(', '))}</td>
+                  <td class="py-3 pr-4 font-bold text-slate-900 whitespace-nowrap">${h.correct} / ${h.total}${h.pendingShort > 0 ? ` <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px]">Pending</span>` : ''}</td>
+                  <td class="py-3 pr-4 font-bold whitespace-nowrap ${h.passed ? 'text-emerald-700' : 'text-rose-700'}">${h.percent}%</td>
+                  <td class="py-3 pr-4 whitespace-nowrap">
+                    <div class="font-mono text-xs font-semibold text-slate-700">${formatTime(h.timeTakenSec)}</div>
+                    <div class="text-[10px] text-slate-400">${escapeHtml(h.timestamp)}</div>
+                  </td>
+                  <td class="py-3 pr-4 whitespace-nowrap">
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${vCount > 0 || h.reason === 'Violation' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${vText}</span>
+                  </td>
+                  <td class="py-3 pr-4 whitespace-nowrap">
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${stBadge}">${escapeHtml(h.reason === 'In Progress' ? 'Live / Unsubmitted' : h.reason)}</span>
+                  </td>
+                  <td class="py-3 text-right whitespace-nowrap no-print">
+                    <button type="button" data-view-paper="${h.id}" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold mr-1 transition">Check Paper</button>
+                    <button type="button" data-del-res="${h.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 align-middle transition" title="Delete">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      wrap.querySelectorAll('[data-view-paper]').forEach(btn => {
+        btn.addEventListener('click', () => openPaperModal(btn.dataset.viewPaper));
+      });
+      wrap.querySelectorAll('[data-del-res]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.delRes;
+          openConfirmModal('Delete Submission?', 'Remove this student paper permanently?', 'Delete', () => {
+            state.submissions = state.submissions.filter(item => item.id !== id);
+            saveStorage(STORAGE_KEYS.submissions, state.submissions, true);
+            deleteSubmissionFromCloud(id);
+            renderAdmin();
+            showToast('Submission deleted');
+          }, true);
+        });
+      });
+      lucide.createIcons();
+    }
+
+    function openPaperModal(subId) {
+      const r = state.submissions.find(item => item.id === subId);
+      if (!r) return;
+      document.getElementById('paperModalTitle').textContent = `${r.student}${r.roll ? ' (' + r.roll + ')' : ''} — ${r.correct}/${r.total} (${r.percent}%)`;
+      document.getElementById('paperModalSub').textContent = `Subjects: ${r.subjects.join(', ')} • ${r.reason} • ${r.timestamp}`;
+
+      const body = document.getElementById('paperModalBody');
+      const vioHtml = r.violations && r.violations.length > 0
+        ? `<div class="rounded-xl bg-rose-50 border border-rose-200 p-3.5 text-xs text-rose-800">
+            <div class="font-bold mb-1">Violation Log (${r.violations.length}):</div>
+            ${r.violations.map(v => `<div>• ${escapeHtml(v.type)} at ${escapeHtml(v.time)}</div>`).join('')}
+          </div>`
+        : `<div class="rounded-xl bg-emerald-50 border border-emerald-200 p-3 text-xs text-emerald-700 font-semibold">No violations recorded.</div>`;
+
+      const statsHtml = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+          <div class="bg-emerald-50 rounded-xl p-2.5 border border-emerald-100"><div class="text-[11px] text-emerald-700 font-semibold">Correct</div><div class="text-lg font-extrabold text-emerald-800">${r.correct}</div></div>
+          <div class="bg-rose-50 rounded-xl p-2.5 border border-rose-100"><div class="text-[11px] text-rose-700 font-semibold">Wrong</div><div class="text-lg font-extrabold text-rose-800">${r.wrong}</div></div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200"><div class="text-[11px] text-slate-600 font-semibold">Skipped</div><div class="text-lg font-extrabold text-slate-800">${r.skipped}</div></div>
+          <div class="bg-indigo-50 rounded-xl p-2.5 border border-indigo-100"><div class="text-[11px] text-indigo-700 font-semibold">Status</div><div class="text-sm font-extrabold text-indigo-900 mt-1">${r.passed ? 'PASSED' : 'FAILED'}</div></div>
+        </div>`;
+
+      const hasShort = (r.paper || []).some(q => q.type === 'short');
+      const qsHtml = (r.paper || []).map((q, i) => {
+        if (q.type === 'short') {
+          const maxM = q.maxMarks || 2;
+          const givenM = typeof q.givenMarks === 'number' ? q.givenMarks : 0;
+          return `
+            <div class="rounded-xl border border-sky-400/30 bg-slate-50/60 p-3.5 text-xs sm:text-sm space-y-2">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-[11px] font-bold text-sky-400">${escapeHtml(q.category)} • Short Question (${maxM} Marks)</span>
+                <span class="text-[11px] font-bold uppercase ${q.graded ? 'text-emerald-700' : 'text-amber-700'}">${q.graded ? `${givenM} / ${maxM} Marks` : 'Pending Grade'}</span>
+              </div>
+              <p class="font-bold text-slate-900">${i + 1}. ${escapeHtml(q.text)}</p>
+              <div class="rounded-lg bg-slate-900/50 border border-slate-200 p-2.5 text-slate-800 whitespace-pre-wrap">${q.userText ? escapeHtml(q.userText) : '<em class="text-slate-400">No answer typed</em>'}</div>
+              ${q.modelAnswer ? `<div class="text-xs text-emerald-700"><strong>Model Answer:</strong> ${escapeHtml(q.modelAnswer)}</div>` : ''}
+              <div class="flex items-center gap-2 pt-1 no-print">
+                <label class="text-xs font-semibold text-slate-600">Give Marks (0–${maxM}):</label>
+                <input type="number" min="0" max="${maxM}" step="0.5" value="${givenM}" data-short-idx="${i}" class="w-20 px-2.5 py-1 rounded-lg border text-xs font-bold" />
+              </div>
+            </div>`;
+        }
+        const cls = q.status === 'correct' ? 'border-emerald-200 bg-emerald-50/40' : q.status === 'wrong' ? 'border-rose-200 bg-rose-50/40' : 'border-slate-200 bg-slate-50/60';
+        const stuAns = q.userAns !== null && q.options ? `${LETTERS[q.userAns]}) ${escapeHtml(q.options[q.userAns])}` : 'Skipped';
+        const corAns = q.options ? `${LETTERS[q.correct]}) ${escapeHtml(q.options[q.correct])}` : '-';
+        return `
+          <div class="rounded-xl border ${cls} p-3.5 text-xs sm:text-sm space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold text-slate-500">${escapeHtml(q.category)}</span>
+              <span class="text-[11px] font-bold uppercase ${q.status === 'correct' ? 'text-emerald-700' : q.status === 'wrong' ? 'text-rose-700' : 'text-slate-500'}">${q.status}</span>
+            </div>
+            <p class="font-bold text-slate-900">${i + 1}. ${escapeHtml(q.text)}</p>
+            <div class="${q.status === 'correct' ? 'text-emerald-700' : q.status === 'wrong' ? 'text-rose-700' : 'text-slate-500'}">Student Answer: <strong>${stuAns}</strong></div>
+            ${q.status !== 'correct' ? `<div class="text-emerald-700">Correct Answer: <strong>${corAns}</strong></div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      const saveShortBtnHtml = hasShort
+        ? `<div class="flex justify-end pt-2 no-print"><button type="button" id="saveShortMarksBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition">Save Short Question Marks</button></div>`
+        : '';
+
+      body.innerHTML = statsHtml + vioHtml + `<div class="space-y-2.5">${qsHtml}</div>` + saveShortBtnHtml;
+
+      const saveBtn = document.getElementById('saveShortMarksBtn');
+      if (saveBtn) {
+        saveBtn.addEventListener('click', () => {
+          body.querySelectorAll('[data-short-idx]').forEach(inp => {
+            const idx = parseInt(inp.dataset.shortIdx, 10);
+            const item = r.paper[idx];
+            if (!item) return;
+            const maxM = item.maxMarks || 2;
+            const val = Math.max(0, Math.min(maxM, parseFloat(inp.value) || 0));
+            item.givenMarks = val;
+            item.graded = true;
+            item.status = val >= maxM / 2 ? 'correct' : 'wrong';
+          });
+          let obt = 0, tot = 0, pend = 0;
+          r.paper.forEach(item => {
+            if (item.type === 'short') {
+              tot += item.maxMarks || 2;
+              obt += Number(item.givenMarks || 0);
+              if (!item.graded) pend++;
+            } else {
+              tot += 1;
+              if (item.status === 'correct') obt += 1;
+            }
+          });
+          r.correct = Math.round(obt * 100) / 100;
+          r.total = tot;
+          r.pendingShort = pend;
+          r.percent = Math.round((r.correct / (tot || 1)) * 100);
+          r.passed = r.percent >= state.settings.passPercent;
+          upsertLocalSubmission(r);
+          pushSubmissionToCloud(r);
+          renderAdmin();
+          openPaperModal(r.id);
+          showToast('Short question marks saved!');
+        });
+      }
+      const modal = document.getElementById('paperModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function exportResultsCsv() {
+      if (state.submissions.length === 0) return;
+      const headers = ['Student', 'Roll', 'Subjects', 'Correct', 'Wrong', 'Skipped', 'Total', 'Percent', 'Passed', 'Reason', 'ViolationsCount', 'TimeSec', 'Date'];
+      const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = state.submissions.map(h => [
+        h.student, h.roll || '', h.subjects.join(' | '), h.correct, h.wrong, h.skipped, h.total, h.percent,
+        h.passed ? 'Yes' : 'No', h.reason, (h.violations || []).length, h.timeTakenSec, h.timestamp
+      ].map(esc).join(','));
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'testpro_submissions.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('CSV exported');
+    }
+
+    function renderAdminSettings() {
+      document.getElementById('setDefaultPass').value = state.settings.passPercent;
+      document.getElementById('setViolationLimit').value = String(state.settings.violationLimit);
+      document.getElementById('setShowResults').checked = Boolean(state.settings.showResultsToStudent);
+      document.getElementById('setShuffleQ').checked = Boolean(state.settings.shuffleQuestions);
+    }
+
+    function init() {
+      state.subjects = loadStorage(STORAGE_KEYS.subjects, DEFAULT_SUBJECTS);
+      if (!Array.isArray(state.subjects) || state.subjects.length === 0) state.subjects = [...DEFAULT_SUBJECTS];
+      state.questions = loadStorage(STORAGE_KEYS.questions, DEFAULT_QUESTIONS);
+      if (!Array.isArray(state.questions) || state.questions.length === 0) state.questions = [...DEFAULT_QUESTIONS];
+      state.submissions = loadStorage(STORAGE_KEYS.submissions, []);
+      if (!Array.isArray(state.submissions)) state.submissions = [];
+      state.settings = { ...DEFAULT_SETTINGS, ...loadStorage(STORAGE_KEYS.settings, {}) };
+      state.user = loadStorage(STORAGE_KEYS.user, null);
+
+      function openAdminSecretModal() {
+        if (state.view === 'test' && state.session && !state.session.submitted) return;
+        if (state.user && state.user.role === 'admin') {
+          switchView('admin');
+          return;
+        }
+        document.getElementById('adminLoginError').classList.add('hidden');
+        document.getElementById('loginAdminPass').value = '';
+        const m = document.getElementById('adminSecretModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        setTimeout(() => document.getElementById('loginAdminPass').focus(), 80);
+        lucide.createIcons();
+      }
+
+      function closeAdminSecretModal() {
+        const m = document.getElementById('adminSecretModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      document.getElementById('closeAdminSecretBtn').addEventListener('click', closeAdminSecretModal);
+
+      // Secret Trigger 1: Tap/Click logo 5 times quickly within 3 seconds (Mobile & Laptop)
+      let logoTaps = 0;
+      let logoTapTimer = null;
+      document.getElementById('brandBtn').addEventListener('click', () => {
+        if (state.user && state.user.role === 'admin') {
+          switchView('admin');
+          return;
+        }
+        logoTaps += 1;
+        clearTimeout(logoTapTimer);
+        if (logoTaps >= 5) {
+          logoTaps = 0;
+          openAdminSecretModal();
+          return;
+        }
+        logoTapTimer = setTimeout(() => { logoTaps = 0; }, 2800);
+        if (state.user && state.user.role === 'student' && state.view !== 'test') {
+          switchView('home');
+        }
+      });
+
+      // Secret Trigger 2: Keyboard shortcut Ctrl+Shift+A (or Cmd+Shift+A on Mac)
+      document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
+          e.preventDefault();
+          openAdminSecretModal();
+        }
+      });
+
+      // Secret Trigger 3: URL hash #admin (e.g. yoursite.netlify.app/#admin)
+      window.addEventListener('hashchange', () => {
+        if (window.location.hash.toLowerCase() === '#admin') {
+          openAdminSecretModal();
+        }
+      });
+      if (window.location.hash.toLowerCase() === '#admin') {
+        setTimeout(openAdminSecretModal, 200);
+      }
+
+      document.getElementById('modalCancel').addEventListener('click', closeConfirmModal);
+      document.getElementById('modalConfirm').addEventListener('click', () => {
+        const fn = state.modalAction;
+        closeConfirmModal();
+        if (typeof fn === 'function') fn();
+      });
+
+      document.getElementById('closePaperBtn').addEventListener('click', () => {
+        document.getElementById('paperModal').classList.add('hidden');
+        document.getElementById('paperModal').classList.remove('flex');
+      });
+      document.getElementById('printPaperBtn').addEventListener('click', () => window.print());
+
+      // Login
+      document.getElementById('studentLoginForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('loginStudentName').value.trim();
+        const roll = document.getElementById('loginStudentRoll').value.trim();
+        if (!name) return;
+        state.user = { role: 'student', name, roll };
+        saveStorage(STORAGE_KEYS.user, state.user);
+        e.target.reset();
+        switchView('home');
+        showToast(`Welcome, ${name}!`);
+      });
+
+      document.getElementById('adminLoginForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const pass = document.getElementById('loginAdminPass').value;
+        const err = document.getElementById('adminLoginError');
+        if (pass !== state.settings.adminPass) {
+          err.textContent = 'Invalid passcode. Access denied.';
+          err.classList.remove('hidden');
+          return;
+        }
+        err.classList.add('hidden');
+        closeAdminSecretModal();
+        state.user = { role: 'admin', name: 'Admin' };
+        saveStorage(STORAGE_KEYS.user, state.user);
+        state.adminTab = 'subjects';
+        e.target.reset();
+        switchView('admin');
+        showToast('Admin Panel opened');
+      });
+
+      // Student Home Controls
+      document.getElementById('selectAllSubsBtn').addEventListener('click', () => {
+        getActiveSubjects().forEach(s => state.selectedSubjects.add(s.name));
+        renderStudentHome();
+      });
+      document.getElementById('clearAllSubsBtn').addEventListener('click', () => {
+        state.selectedSubjects.clear();
+        renderStudentHome();
+      });
+      document.getElementById('startTestBtn').addEventListener('click', startCombinedTest);
+
+      // Active Test Controls
+      document.getElementById('fullscreenBtn').addEventListener('click', () => {
+        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().then(() => {
+            if (state.session) state.session.wasFullscreen = true;
+          }).catch(() => showToast('Fullscreen not allowed in preview', 'warn'));
+        }
+      });
+
+      document.getElementById('flagBtn').addEventListener('click', () => {
+        if (!state.session) return;
+        const q = state.session.items[state.session.currentIndex];
+        state.session.flagged[q.id] = !state.session.flagged[q.id];
+        renderActiveQuestion();
+      });
+      document.getElementById('clearChoiceBtn').addEventListener('click', () => {
+        if (!state.session) return;
+        const q = state.session.items[state.session.currentIndex];
+        delete state.session.answers[q.id];
+        syncLiveSession('In Progress');
+        renderActiveQuestion();
+      });
+      if (!document.documentElement.requestFullscreen) {
+        const fsBtn = document.getElementById('fullscreenBtn');
+        if (fsBtn) fsBtn.classList.add('hidden');
+      }
+      const mPrev = document.getElementById('mPrevBtn');
+      if (mPrev) mPrev.addEventListener('click', () => document.getElementById('prevBtn').click());
+      const mNext = document.getElementById('mNextBtn');
+      if (mNext) mNext.addEventListener('click', () => document.getElementById('nextBtn').click());
+      document.getElementById('prevBtn').addEventListener('click', () => {
+        if (!state.session || state.session.currentIndex === 0) return;
+        state.session.currentIndex--;
+        renderActiveQuestion();
+      });
+      document.getElementById('nextBtn').addEventListener('click', () => {
+        if (!state.session) return;
+        if (state.session.currentIndex < state.session.items.length - 1) {
+          state.session.currentIndex++;
+          renderActiveQuestion();
+        } else {
+          confirmManualSubmit();
+        }
+      });
+      document.getElementById('submitTestBtn').addEventListener('click', confirmManualSubmit);
+
+      function confirmManualSubmit() {
+        if (!state.session) return;
+        const total = state.session.items.length;
+        const answered = Object.keys(state.session.answers).length;
+        openConfirmModal(
+          'Submit Your Test?',
+          `You answered ${answered} of ${total} questions. After submitting, answers are saved for Admin checking.`,
+          'Submit Now',
+          () => finishTest('Manual')
+        );
+      }
+
+      document.getElementById('subHomeBtn').addEventListener('click', () => switchView('home'));
+      document.getElementById('subLogoutBtn').addEventListener('click', handleLogout);
+
+      // Admin Tabs
+      document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.adminTab = btn.dataset.admintab;
+          renderAdmin();
+        });
+      });
+
+      // Subject CRUD
+      document.getElementById('subjectForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const editId = document.getElementById('editSubId').value;
+        const name = document.getElementById('inputSubName').value.trim();
+        const description = document.getElementById('inputSubDesc').value.trim();
+        const minutes = Math.max(1, parseInt(document.getElementById('inputSubMins').value, 10) || 5);
+        const active = document.getElementById('inputSubActive').checked;
+        if (!name) return;
+
+        if (state.subjects.some(s => s.name.toLowerCase() === name.toLowerCase() && s.id !== editId)) {
+          showToast('Subject already exists.', 'error');
+          return;
+        }
+        if (editId) {
+          const idx = state.subjects.findIndex(s => s.id === editId);
+          if (idx !== -1) {
+            const oldName = state.subjects[idx].name;
+            state.subjects[idx] = { ...state.subjects[idx], name, description, minutes, active };
+            if (oldName !== name) {
+              state.questions = state.questions.map(q => q.category === oldName ? { ...q, category: name } : q);
+              saveStorage(STORAGE_KEYS.questions, state.questions);
+            }
+            showToast('Subject updated');
+          }
+        } else {
+          state.subjects.push({ id: 'sub_' + Date.now(), name, description, minutes, active });
+          showToast('Subject added');
+        }
+        saveStorage(STORAGE_KEYS.subjects, state.subjects);
+        resetSubjectForm();
+        renderAdmin();
+      });
+      document.getElementById('cancelSubEditBtn').addEventListener('click', resetSubjectForm);
+
+      // Bulk Paste
+      document.getElementById('loadSampleBulkBtn').addEventListener('click', () => {
+        document.getElementById('bulkTextarea').value =
+`1. Which planet is known as the Red Planet?
+A) Venus
+B) Mars
+C) Jupiter
+D) Mercury
+Answer: B
+
+2. What does RAM stand for?
+A) Random Access Memory
+B) Read Always Memory
+C) Run Active Module
+D) Rapid Array Mode
+Ans: A
+
+3. Who is the founder of Pakistan?
+A) Allama Iqbal
+B) Liaquat Ali Khan
+C) Quaid-e-Azam Muhammad Ali Jinnah
+D) Sir Syed Ahmad Khan
+Correct: C`;
+        renderBulkPreview();
+      });
+      document.getElementById('bulkTextarea').addEventListener('input', renderBulkPreview);
+      document.getElementById('previewBulkBtn').addEventListener('click', renderBulkPreview);
+      document.getElementById('importBulkBtn').addEventListener('click', () => {
+        const subjectName = document.getElementById('bulkSubject').value;
+        if (!subjectName || state.parsedBulk.length === 0) return;
+        const stamp = Date.now();
+        const newQs = state.parsedBulk.map((q, i) => ({
+          id: `q_${stamp}_${i}`,
+          category: subjectName,
+          text: q.text,
+          options: q.options,
+          correct: q.correct,
+          explanation: q.explanation || ''
+        }));
+        state.questions.unshift(...newQs);
+        saveStorage(STORAGE_KEYS.questions, state.questions);
+        document.getElementById('bulkTextarea').value = '';
+        state.parsedBulk = [];
+        renderAdmin();
+        showToast(`${newQs.length} MCQs imported into ${subjectName}!`);
+      });
+
+      // Single Question CRUD
+      document.getElementById('questionForm').addEventListener('submit', e => {
+        e.preventDefault();
+        if (state.subjects.length === 0) { showToast('Add a subject first.', 'error'); return; }
+        const editId = document.getElementById('editQId').value;
+        const qType = document.getElementById('inputQType').value;
+        const payload = qType === 'short'
+          ? {
+              type: 'short',
+              marks: Math.max(1, parseInt(document.getElementById('inputQMarks').value, 10) || 2),
+              text: document.getElementById('inputQText').value.trim(),
+              category: document.getElementById('inputQCat').value,
+              options: [],
+              correct: null,
+              explanation: document.getElementById('inputModelAns').value.trim()
+            }
+          : {
+              type: 'mcq',
+              marks: 1,
+              text: document.getElementById('inputQText').value.trim(),
+              category: document.getElementById('inputQCat').value,
+              options: [0, 1, 2, 3].map(i => document.getElementById(`inputOpt${i}`).value.trim()),
+              correct: parseInt(document.getElementById('inputCorrect').value, 10),
+              explanation: document.getElementById('inputExp').value.trim()
+            };
+        if (editId) {
+          const idx = state.questions.findIndex(q => q.id === editId);
+          if (idx !== -1) state.questions[idx] = { ...state.questions[idx], ...payload };
+          showToast('Question updated');
+        } else {
+          state.questions.unshift({ id: 'q_' + Date.now(), ...payload });
+          showToast('Question added');
+        }
+        saveStorage(STORAGE_KEYS.questions, state.questions);
+        resetQuestionForm();
+        renderAdmin();
+      });
+      document.getElementById('inputQType').addEventListener('change', toggleQuestionTypeFields);
+      document.getElementById('cancelEditBtn').addEventListener('click', resetQuestionForm);
+      document.getElementById('manageSearch').addEventListener('input', renderAdminQuestions);
+      document.getElementById('manageFilterCat').addEventListener('change', renderAdminQuestions);
+      document.getElementById('resetBankBtn').addEventListener('click', () => {
+        openConfirmModal('Reset Default Bank?', 'Restores the 4 default subjects and 16 sample MCQs.', 'Reset', () => {
+          state.subjects = [...DEFAULT_SUBJECTS];
+          state.questions = [...DEFAULT_QUESTIONS];
+          saveStorage(STORAGE_KEYS.subjects, state.subjects);
+          saveStorage(STORAGE_KEYS.questions, state.questions);
+          resetQuestionForm();
+          renderAdmin();
+          showToast('Defaults restored');
+        }, true);
+      });
+
+      // Results Admin Controls
+      document.getElementById('adminResultSearch').addEventListener('input', renderAdminResults);
+      document.getElementById('adminResultFilterReason').addEventListener('change', renderAdminResults);
+      document.getElementById('exportCsvBtn').addEventListener('click', exportResultsCsv);
+      document.getElementById('copySheetBtn').addEventListener('click', () => {
+        if (state.submissions.length === 0) return;
+        const header = ['Name', 'Roll No', 'Subject', 'Marks', 'Total', 'Percentage', 'Result', 'Attempt Time', 'Violation', 'Status', 'Date'].join('\t');
+        const rows = state.submissions.map(h => {
+          const vCount = (h.violations || []).length;
+          const vStr = vCount > 0 ? `${vCount} (${h.violations[0].type})` : (h.reason === 'Violation' ? 'Yes' : 'None');
+          return [
+            h.student, h.roll || '-', (h.subjects || []).join(', '),
+            h.correct, h.total, `${h.percent}%`, h.passed ? 'PASS' : 'FAIL',
+            formatTime(h.timeTakenSec), vStr,
+            h.reason === 'In Progress' ? 'Unsubmitted' : h.reason, h.timestamp
+          ].join('\t');
+        });
+        const tsv = [header, ...rows].join('\n');
+        const fallbackCopy = () => {
+          const ta = document.createElement('textarea');
+          ta.value = tsv;
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); showToast('Result sheet copied! Paste in Excel / Google Sheets / WhatsApp'); }
+          catch (err) { showToast('Copy failed', 'error'); }
+          document.body.removeChild(ta);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(tsv)
+            .then(() => showToast('Result sheet copied! Paste in Excel / Google Sheets / WhatsApp'))
+            .catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
+      });
+      document.getElementById('printSheetBtn').addEventListener('click', () => window.print());
+      document.getElementById('clearHistoryBtn').addEventListener('click', () => {
+        openConfirmModal('Clear All Submissions?', 'All student papers and scores will be deleted.', 'Clear All', () => {
+          const oldIds = state.submissions.map(item => item.id);
+          state.submissions = [];
+          saveStorage(STORAGE_KEYS.submissions, state.submissions, true);
+          oldIds.forEach(deleteSubmissionFromCloud);
+          renderAdmin();
+          showToast('Submissions cleared');
+        }, true);
+      });
+
+      // Settings
+      document.getElementById('settingsForm').addEventListener('submit', e => {
+        e.preventDefault();
+        state.settings.passPercent = Math.min(100, Math.max(10, parseInt(document.getElementById('setDefaultPass').value, 10) || 60));
+        state.settings.violationLimit = parseInt(document.getElementById('setViolationLimit').value, 10);
+        state.settings.showResultsToStudent = document.getElementById('setShowResults').checked;
+        state.settings.shuffleQuestions = document.getElementById('setShuffleQ').checked;
+        saveStorage(STORAGE_KEYS.settings, state.settings);
+        showToast('Exam rules saved');
+      });
+
+      document.getElementById('passwordForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const oldP = document.getElementById('setOldPass').value;
+        const newP = document.getElementById('setNewPass').value;
+        if (oldP !== state.settings.adminPass) { showToast('Current password is wrong.', 'error'); return; }
+        state.settings.adminPass = newP;
+        saveStorage(STORAGE_KEYS.settings, state.settings);
+        e.target.reset();
+        showToast('Admin password updated');
+      });
+
+      // Anti-cheat Listeners during active test
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) recordViolation('Tab Switch / Minimize');
+      });
+      const isTouchMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+      window.addEventListener('blur', () => {
+        if (!isTouchMobile) recordViolation('Left Exam Window');
+      });
+      document.addEventListener('contextmenu', e => {
+        if (state.view === 'test' && state.session && !state.session.submitted) {
+          e.preventDefault();
+          recordViolation('Right-Click Attempt');
+        }
+      });
+      document.addEventListener('copy', e => {
+        if (state.view === 'test' && state.session && !state.session.submitted) {
+          e.preventDefault();
+          recordViolation('Copy Attempt');
+        }
+      });
+      document.addEventListener('cut', e => {
+        if (state.view === 'test' && state.session && !state.session.submitted) {
+          e.preventDefault();
+          recordViolation('Cut Attempt');
+        }
+      });
+
+      // Detect exiting Fullscreen (Strict exam mode)
+      document.addEventListener('fullscreenchange', () => {
+        if (state.view === 'test' && state.session && !state.session.submitted) {
+          if (state.session.wasFullscreen && !document.fullscreenElement) {
+            recordViolation('Exited Fullscreen');
+          } else if (document.fullscreenElement) {
+            state.session.wasFullscreen = true;
+          }
+        }
+      });
+
+      // Warn if student tries to close or reload the exam tab
+      window.addEventListener('beforeunload', e => {
+        if (state.view === 'test' && state.session && !state.session.submitted) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
+
+      // If student actually closes/reloads/leaves the tab, record violation & auto-submit immediately
+      window.addEventListener('pagehide', () => {
+        if (state.view === 'test' && state.session && !state.session.submitted) {
+          state.session.violations.push({
+            type: 'Closed / Reloaded Exam Tab',
+            time: new Date().toLocaleTimeString()
+          });
+          finishTest('Violation');
+        }
+      });
+
+      // Block common tab/devtools shortcuts during exam
+      document.addEventListener('keydown', e => {
+        if (state.view !== 'test' || !state.session || state.session.submitted) return;
+        const k = (e.key || '').toLowerCase();
+        if (
+          k === 'f12' ||
+          ((e.ctrlKey || e.metaKey) && ['t', 'n', 'w', 'u', 'p', 's'].includes(k)) ||
+          ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(k))
+        ) {
+          e.preventDefault();
+          recordViolation(`Restricted Shortcut (${e.key})`);
+        }
+      });
+
+      // Keyboard shortcuts for answering/navigation
+      document.addEventListener('keydown', e => {
+        if (state.view !== 'test' || !state.session || state.session.submitted) return;
+        if (!document.getElementById('confirmModal').classList.contains('hidden')) return;
+        const tag = (e.target && e.target.tagName) || '';
+        if (tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT') return;
+        if (['1', '2', '3', '4'].includes(e.key)) {
+          const q = state.session.items[state.session.currentIndex];
+          state.session.answers[q.id] = parseInt(e.key, 10) - 1;
+          renderActiveQuestion();
+        } else if (e.key === 'ArrowRight' && state.session.currentIndex < state.session.items.length - 1) {
+          state.session.currentIndex++;
+          renderActiveQuestion();
+        } else if (e.key === 'ArrowLeft' && state.session.currentIndex > 0) {
+          state.session.currentIndex--;
+          renderActiveQuestion();
+        }
+      });
+
+      initCloudSync();
+      if (state.user) switchView(state.user.role === 'admin' ? 'admin' : 'home');
+      else switchView('login');
+    }
+
+    window.addEventListener('load', init);
+  </script>
+</body>
+</html>
