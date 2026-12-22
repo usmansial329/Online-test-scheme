@@ -6,6 +6,7 @@
   <title>TestPro Exam — Online Examination Portal</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <!-- Firebase SDK for Multi-Device Cloud Sync (works automatically once FIREBASE_CONFIG is set) -->
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -1103,6 +1104,9 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
               <p class="text-xs text-slate-500">Click "Check Paper" on any row to review every answer and violation log.</p>
             </div>
             <div class="flex flex-wrap gap-2">
+              <button id="copyImageBtn" class="px-3 py-1.5 rounded-lg bg-violet-600 hover:bg-violet-700 text-white text-xs font-bold flex items-center gap-1.5 transition" title="Copy clean result sheet image without Admin buttons">
+                <i data-lucide="image" class="w-3.5 h-3.5"></i> Copy Image
+              </button>
               <button id="copySheetBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 transition">
                 <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Sheet
               </button>
@@ -2712,6 +2716,8 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
 
       document.getElementById('clearHistoryBtn').classList.toggle('hidden', state.submissions.length === 0);
       document.getElementById('exportCsvBtn').classList.toggle('hidden', state.submissions.length === 0);
+      const cib = document.getElementById('copyImageBtn');
+      if (cib) cib.classList.toggle('hidden', state.submissions.length === 0);
       document.getElementById('copySheetBtn').classList.toggle('hidden', state.submissions.length === 0);
       document.getElementById('printSheetBtn').classList.toggle('hidden', state.submissions.length === 0);
 
@@ -3997,6 +4003,113 @@ Correct: C`;
           fallbackCopy();
         }
       });
+      document.getElementById('copyImageBtn').addEventListener('click', async () => {
+        if (state.submissions.length === 0) return;
+        if (typeof html2canvas === 'undefined') {
+          showToast('Image library still loading, please try again.', 'warn');
+          return;
+        }
+        const src = document.getElementById('adminResultsContainer');
+        if (!src || !src.innerHTML.trim()) return;
+
+        const btn = document.getElementById('copyImageBtn');
+        const oldHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span>Creating Image...</span>';
+
+        const dateSel = document.getElementById('adminResultFilterDate');
+        const dateLabel = dateSel && dateSel.selectedOptions[0] ? dateSel.selectedOptions[0].text : 'All Dates';
+        const modeTitles = {
+          combined: 'Combined Result Sheet',
+          individual: 'Individual Submissions',
+          analysis: 'Performance Analysis & All-Time Record',
+          ledger: 'Permanent Report Card (Test 1, 2, 3...)'
+        };
+        const titleText = modeTitles[state.adminResultMode] || 'Result Sheet';
+
+        // Build clean off-screen wrapper with exact Dark Glass design and NO admin action columns
+        const wrapper = document.createElement('div');
+        wrapper.style.position = 'fixed';
+        wrapper.style.left = '-99999px';
+        wrapper.style.top = '0';
+        wrapper.style.width = '1120px';
+        wrapper.style.padding = '28px';
+        wrapper.style.borderRadius = '24px';
+        wrapper.style.background = 'linear-gradient(155deg, #0b1228 0%, #111834 55%, #090f22 100%)';
+        wrapper.style.border = '1px solid rgba(129, 140, 248, 0.35)';
+        wrapper.style.color = '#e2e8f0';
+        wrapper.style.fontFamily = 'Inter, system-ui, sans-serif';
+
+        const header = document.createElement('div');
+        header.style.display = 'flex';
+        header.style.justifyContent = 'space-between';
+        header.style.alignItems = 'center';
+        header.style.marginBottom = '18px';
+        header.style.paddingBottom = '14px';
+        header.style.borderBottom = '1px solid rgba(129, 140, 248, 0.25)';
+        header.innerHTML = `
+          <div>
+            <div style="font-size:22px;font-weight:800;color:#f8fafc;letter-spacing:-0.02em;">TestPro <span style="color:#818cf8;">Exam</span> — ${escapeHtml(titleText)}</div>
+            <div style="font-size:12px;color:#94a3b8;margin-top:2px;">Filter: ${escapeHtml(dateLabel)} • Generated: ${escapeHtml(new Date().toLocaleString())}</div>
+          </div>
+          <div style="padding:6px 14px;border-radius:999px;background:rgba(16,185,129,0.18);border:1px solid rgba(52,211,153,0.4);color:#6ee7b7;font-size:11px;font-weight:700;">Official Result Sheet</div>
+        `;
+        wrapper.appendChild(header);
+
+        const clone = src.cloneNode(true);
+        // Remove all Admin buttons, Actions columns, and no-print controls
+        clone.querySelectorAll('.no-print, button[data-view-paper], button[data-toggle-allow], button[data-force-submit], button[data-del-res], button[data-open-student], button[data-allow-student]').forEach(el => el.remove());
+        // Expand horizontal scroll containers so full table fits crisply
+        clone.querySelectorAll('.overflow-x-auto').forEach(el => {
+          el.style.overflow = 'visible';
+        });
+        wrapper.appendChild(clone);
+        document.body.appendChild(wrapper);
+
+        try {
+          const canvas = await html2canvas(wrapper, {
+            scale: 2,
+            backgroundColor: '#070c1b',
+            useCORS: true,
+            logging: false
+          });
+          document.body.removeChild(wrapper);
+
+          const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+          if (!blob) throw new Error('Blob failed');
+
+          const downloadPng = () => {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `testpro_${state.adminResultMode}_result.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Clean result image downloaded (PNG)! Share on WhatsApp.');
+          };
+
+          if (navigator.clipboard && window.ClipboardItem) {
+            try {
+              await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+              showToast('Result image copied! Paste directly on WhatsApp (Ctrl+V).');
+            } catch (clipErr) {
+              downloadPng();
+            }
+          } else {
+            downloadPng();
+          }
+        } catch (err) {
+          if (wrapper.parentNode) document.body.removeChild(wrapper);
+          showToast('Could not create image. Please try Print / PDF.', 'error');
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = oldHtml;
+          lucide.createIcons();
+        }
+      });
+
       document.getElementById('printSheetBtn').addEventListener('click', () => window.print());
       document.getElementById('clearHistoryBtn').addEventListener('click', () => {
         openConfirmModal('Clear All Submissions?', 'All student papers and scores will be deleted.', 'Clear All', () => {
