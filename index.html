@@ -260,6 +260,183 @@
       #view-test { padding-bottom: 5.5rem; }
     }
 
+    /* ===== Micro-Vibration, Staggered Subject Reveal, Shuffle & Question Transitions ===== */
+    /* Book Page Turn Effect for Login View */
+    #view-login {
+      perspective: 1400px;
+    }
+    .book-page-turn {
+      transform-origin: left center !important;
+      transform-style: preserve-3d;
+      animation: bookPageFlip 0.72s cubic-bezier(0.645, 0.045, 0.355, 1) forwards !important;
+      box-shadow: 24px 0 60px -10px rgba(0, 0, 0, 0.75) !important;
+    }
+    @keyframes bookPageFlip {
+      0%   { transform: rotateY(0deg) scale(1); opacity: 1; filter: brightness(1); }
+      35%  { transform: rotateY(-28deg) scale(0.99); opacity: 0.96; filter: brightness(0.94); }
+      75%  { transform: rotateY(-82deg) scale(0.97); opacity: 0.5; filter: brightness(0.72); }
+      100% { transform: rotateY(-108deg) scale(0.95); opacity: 0; filter: brightness(0.5); }
+    }
+
+    /* 3D Stage for Question 90-degree Rotate */
+    .exam-q-stage {
+      perspective: 1200px;
+    }
+
+    .sub-card-reveal {
+      opacity: 0;
+      animation: subCardReveal 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    @keyframes subCardReveal {
+      from { opacity: 0; transform: translateY(18px) scale(0.95); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* 90-Degree 3D Rotate Out / In for MCQs */
+    .q-rotate-out-next {
+      transform-origin: center center;
+      animation: qRotOutNext 0.22s ease-in forwards !important;
+    }
+    @keyframes qRotOutNext {
+      from { opacity: 1; transform: perspective(1200px) rotateY(0deg) scale(1); }
+      to   { opacity: 0; transform: perspective(1200px) rotateY(-90deg) scale(0.94); }
+    }
+    .q-rotate-out-prev {
+      transform-origin: center center;
+      animation: qRotOutPrev 0.22s ease-in forwards !important;
+    }
+    @keyframes qRotOutPrev {
+      from { opacity: 1; transform: perspective(1200px) rotateY(0deg) scale(1); }
+      to   { opacity: 0; transform: perspective(1200px) rotateY(90deg) scale(0.94); }
+    }
+    .q-slide-next {
+      transform-origin: center center;
+      animation: qRotInNext 0.30s cubic-bezier(0.16, 1, 0.3, 1) both !important;
+    }
+    @keyframes qRotInNext {
+      from { opacity: 0; transform: perspective(1200px) rotateY(90deg) scale(0.94); }
+      to   { opacity: 1; transform: perspective(1200px) rotateY(0deg) scale(1); }
+    }
+    .q-slide-prev {
+      transform-origin: center center;
+      animation: qRotInPrev 0.30s cubic-bezier(0.16, 1, 0.3, 1) both !important;
+    }
+    @keyframes qRotInPrev {
+      from { opacity: 0; transform: perspective(1200px) rotateY(-90deg) scale(0.94); }
+      to   { opacity: 1; transform: perspective(1200px) rotateY(0deg) scale(1); }
+    }
+
+    /* Cinematic 3D Shuffle Stage */
+    .shuffle-stage {
+      perspective: 900px;
+      position: relative;
+      width: 220px;
+      height: 165px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto;
+    }
+    .shuffle-orbit {
+      position: absolute;
+      width: 158px;
+      height: 158px;
+      border-radius: 999px;
+      background: conic-gradient(from 0deg, transparent 0deg, rgba(99, 102, 241, 0.75) 90deg, rgba(56, 189, 248, 0.85) 180deg, transparent 270deg);
+      -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+      mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+      animation: orbitSpin 1.1s linear infinite;
+      filter: drop-shadow(0 0 12px rgba(99, 102, 241, 0.65));
+    }
+    .shuffle-glow {
+      position: absolute;
+      width: 130px;
+      height: 130px;
+      border-radius: 999px;
+      background: radial-gradient(circle, rgba(99, 102, 241, 0.42), rgba(56, 189, 248, 0.14) 55%, transparent 72%);
+      animation: glowPulse 0.9s ease-in-out infinite alternate;
+    }
+    @keyframes orbitSpin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes glowPulse {
+      from { transform: scale(0.88); opacity: 0.65; }
+      to   { transform: scale(1.22); opacity: 1; }
+    }
+    .shuffle-card {
+      position: absolute;
+      width: 72px;
+      height: 98px;
+      border-radius: 16px;
+      border: 1.5px solid rgba(165, 180, 252, 0.65);
+      background: linear-gradient(145deg, rgba(99, 102, 241, 0.62) 0%, rgba(17, 24, 52, 0.95) 60%, rgba(14, 165, 233, 0.32) 100%);
+      box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      color: #f8fafc;
+      transform-style: preserve-3d;
+      backface-visibility: visible;
+    }
+    .shuffle-card::after {
+      content: "";
+      width: 34px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(165, 180, 252, 0.45);
+    }
+    .sc-1 { animation: riffle1 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .sc-2 { animation: riffle2 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .sc-3 { animation: riffle3 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .sc-4 { animation: riffle4 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+    .sc-5 { animation: riffle5 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes riffle1 {
+      0%   { transform: translate3d(0, 0, 0) rotateZ(0deg); z-index: 1; }
+      22%  { transform: translate3d(-78px, -14px, 30px) rotateZ(-28deg) rotateY(-25deg); z-index: 2; }
+      46%  { transform: translate3d(68px, -22px, 50px) rotateZ(22deg) rotateY(190deg); z-index: 5; }
+      72%  { transform: translate3d(-44px, 12px, 20px) rotateZ(-14deg) rotateY(360deg); z-index: 3; }
+      100% { transform: translate3d(-10px, 0, 0) rotateZ(-6deg) rotateY(360deg) scale(0.95); z-index: 2; }
+    }
+    @keyframes riffle2 {
+      0%   { transform: translate3d(0, 0, 0) rotateZ(0deg); z-index: 2; }
+      25%  { transform: translate3d(76px, -10px, 40px) rotateZ(26deg) rotateY(35deg); z-index: 4; }
+      52%  { transform: translate3d(-66px, 16px, 10px) rotateZ(-20deg) rotateY(-170deg); z-index: 1; }
+      76%  { transform: translate3d(38px, -14px, 45px) rotateZ(12deg) rotateY(-360deg); z-index: 4; }
+      100% { transform: translate3d(10px, 0, 0) rotateZ(6deg) rotateY(-360deg) scale(0.95); z-index: 2; }
+    }
+    @keyframes riffle3 {
+      0%   { transform: translate3d(0, 0, 0) rotateZ(0deg) scale(1); z-index: 5; }
+      20%  { transform: translate3d(0, -34px, 65px) rotateZ(8deg) scale(1.08); z-index: 5; }
+      48%  { transform: translate3d(26px, 24px, -20px) rotateZ(-12deg) rotateX(22deg) scale(0.9); z-index: 1; }
+      74%  { transform: translate3d(-16px, -18px, 75px) rotateZ(4deg) rotateY(360deg) scale(1.08); z-index: 5; }
+      100% { transform: translate3d(0, -4px, 35px) rotateZ(0deg) rotateY(360deg) scale(1.08); z-index: 5; border-color: #6ee7b7; box-shadow: 0 0 28px rgba(52, 211, 153, 0.55); }
+    }
+    @keyframes riffle4 {
+      0%   { transform: translate3d(0, 0, 0) rotateZ(0deg); z-index: 3; }
+      28%  { transform: translate3d(-52px, 22px, 20px) rotateZ(-18deg) rotateY(180deg); z-index: 3; }
+      56%  { transform: translate3d(58px, 18px, 45px) rotateZ(18deg) rotateY(360deg); z-index: 4; }
+      80%  { transform: translate3d(-24px, -8px, 10px) rotateZ(-8deg) rotateY(360deg); z-index: 2; }
+      100% { transform: translate3d(-20px, 4px, -10px) rotateZ(-12deg) scale(0.9); z-index: 1; }
+    }
+    @keyframes riffle5 {
+      0%   { transform: translate3d(0, 0, 0) rotateZ(0deg); z-index: 4; }
+      26%  { transform: translate3d(48px, 20px, 30px) rotateZ(20deg) rotateY(-180deg); z-index: 2; }
+      54%  { transform: translate3d(-56px, -20px, 55px) rotateZ(-22deg) rotateY(-360deg); z-index: 5; }
+      78%  { transform: translate3d(20px, 10px, 15px) rotateZ(10deg) rotateY(-360deg); z-index: 3; }
+      100% { transform: translate3d(20px, 4px, -10px) rotateZ(12deg) scale(0.9); z-index: 1; }
+    }
+
+    .shuffle-bar-fill {
+      animation: shuffleBar 1.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes shuffleBar {
+      from { width: 4%; }
+      to   { width: 100%; }
+    }
+
     /* Keep printed Result Sheet / Paper crisp dark-on-white for PDF export */
     @media print {
       .no-print { display: none !important; }
@@ -303,6 +480,32 @@
     <div id="toastInner" class="px-4 py-2.5 rounded-xl shadow-xl text-sm font-medium text-white flex items-center gap-2 bg-slate-900">
       <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
       <span id="toastMsg">Saved</span>
+    </div>
+  </div>
+
+  <!-- Cinematic 3D Shuffle Overlay (Before Exam Starts) -->
+  <div id="shuffleOverlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#050915]/92 backdrop-blur-lg p-6 no-print">
+    <div class="w-full max-w-xs text-center space-y-5">
+      <div id="shuffleStage" class="shuffle-stage">
+        <div class="shuffle-glow"></div>
+        <div class="shuffle-orbit"></div>
+        <div class="shuffle-card sc-1"><span class="text-xl font-extrabold text-indigo-200">A</span></div>
+        <div class="shuffle-card sc-2"><span class="text-xl font-extrabold text-sky-200">B</span></div>
+        <div class="shuffle-card sc-3"><span class="text-2xl font-extrabold text-emerald-300">Q1</span></div>
+        <div class="shuffle-card sc-4"><span class="text-xl font-extrabold text-violet-200">C</span></div>
+        <div class="shuffle-card sc-5"><span class="text-xl font-extrabold text-cyan-200">D</span></div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/35 text-[11px] font-bold text-indigo-200 uppercase tracking-wider">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="shufflePercentText">0%</span>
+        </div>
+        <h3 class="text-xl font-extrabold text-white tracking-tight">Preparing Your Exam</h3>
+        <p id="shuffleOverlayText" class="text-xs text-indigo-300 font-medium min-h-[1rem]">Gathering selected subjects...</p>
+      </div>
+      <div class="w-full h-2.5 rounded-full bg-white/10 overflow-hidden shadow-inner">
+        <div id="shuffleBarFill" class="h-full rounded-full bg-gradient-to-r from-indigo-500 via-violet-500 to-emerald-400 shadow-[0_0_16px_rgba(99,102,241,0.8)]"></div>
+      </div>
     </div>
   </div>
 
@@ -413,6 +616,14 @@
                 <i data-lucide="hash" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
                 <input id="loginStudentRoll" type="text" placeholder="e.g. BSCS-24 or 10th-A" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 bg-slate-50/50 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
               </div>
+            </div>
+            <div>
+              <label for="loginStudentWhatsapp" class="block text-sm font-semibold text-slate-700 mb-1.5">WhatsApp Number <span class="text-rose-500">*</span></label>
+              <div class="relative">
+                <i data-lucide="phone" class="w-4 h-4 text-emerald-500 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="loginStudentWhatsapp" required type="tel" placeholder="e.g. 03001234567" autocomplete="tel" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 bg-slate-50/50 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition" />
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">Used only by Admin to send your checked result sheet on WhatsApp.</p>
             </div>
 
             <button type="submit" class="w-full py-3.5 mt-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 transition">
@@ -913,6 +1124,15 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
             </div>
           </div>
 
+          <div class="flex flex-wrap items-center gap-2 no-print">
+            <button type="button" id="modeCombinedBtn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition bg-indigo-600 text-white shadow-sm">
+              <i data-lucide="users" class="w-4 h-4"></i> Combined Sheet (Merge Same Name)
+            </button>
+            <button type="button" id="modeIndividualBtn" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition bg-white border border-slate-200 text-slate-600 hover:bg-slate-50">
+              <i data-lucide="file-text" class="w-4 h-4"></i> Individual Papers
+            </button>
+          </div>
+
           <div class="flex flex-col sm:flex-row gap-3">
             <div class="relative flex-1">
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
@@ -1083,20 +1303,37 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
           }
           if (state.view === 'home') renderStudentHome();
           if (state.view === 'admin') renderAdmin();
-        }, () => {});
+        }, err => {
+          const b = document.getElementById('cloudBadge');
+          const sb = document.getElementById('settingsCloudStatus');
+          if (b) b.outerHTML = `<span id="cloudBadge" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Cloud Error</span>`;
+          if (sb) {
+            sb.textContent = 'Sync Error: ' + (err && err.code ? err.code : 'Check Firestore Rules');
+            sb.className = 'text-xs font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-700';
+          }
+        });
 
         cloudDb.collection('testpro_submissions').orderBy('createdAt', 'desc').onSnapshot(snap => {
           const list = [];
           snap.forEach(d => list.push({ id: d.id, ...d.data() }));
           state.submissions = list;
           saveStorage(STORAGE_KEYS.submissions, state.submissions, true);
+          updateCloudBadges();
           if (state.view === 'home') renderStudentHome();
           if (state.view === 'admin' && state.adminTab === 'results') renderAdminResults();
           if (state.view === 'admin') {
             document.getElementById('adminStatAttempts').textContent = state.submissions.length;
             document.getElementById('adminStatViolations').textContent = state.submissions.filter(s => s.reason === 'Violation' || (s.violations && s.violations.length > 0)).length;
           }
-        }, () => {});
+        }, err => {
+          const b = document.getElementById('cloudBadge');
+          const sb = document.getElementById('settingsCloudStatus');
+          if (b) b.outerHTML = `<span id="cloudBadge" class="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> Cloud Error</span>`;
+          if (sb) {
+            sb.textContent = 'Sync Error: ' + (err && err.code ? err.code : 'Check Firestore Rules');
+            sb.className = 'text-xs font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-700';
+          }
+        });
       } catch (err) {
         cloudEnabled = false;
         updateCloudBadges();
@@ -1179,6 +1416,9 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
     const state = {
       view: 'login',
       adminTab: 'subjects',
+      adminResultMode: 'combined',
+      animateSubjectsOnce: false,
+      lastQuestionDir: 'next',
       user: null,
       subjects: [],
       questions: [],
@@ -1230,6 +1470,10 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
 
     function getActiveSubjects() {
       return state.subjects.filter(s => s.active);
+    }
+
+    function haptic(pattern = 25) {
+      try { if (navigator.vibrate) navigator.vibrate(pattern); } catch (e) {}
     }
 
     let toastTimer = null;
@@ -1346,12 +1590,15 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       if (activeSubs.length === 0) {
         wrap.innerHTML = `<div class="col-span-full bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-8 text-center text-sm text-slate-500">No subjects are currently available. Please check back later.</div>`;
       } else {
-        wrap.innerHTML = activeSubs.map(s => {
+        const doStagger = Boolean(state.animateSubjectsOnce);
+        state.animateSubjectsOnce = false;
+        wrap.innerHTML = activeSubs.map((s, sIdx) => {
           const cnt = state.questions.filter(q => q.category === s.name).length;
           const picked = state.selectedSubjects.has(s.name);
           const mins = s.minutes || 5;
+          const animAttr = doStagger ? `style="animation-delay: ${Math.min(sIdx * 65, 500)}ms"` : '';
           return `
-            <button type="button" data-toggle-pick="${escapeHtml(s.name)}" class="sub-card text-left rounded-2xl border-2 ${picked ? 'picked border-indigo-600' : 'border-slate-200 bg-white hover:border-indigo-300'} p-4 flex flex-col justify-between">
+            <button type="button" ${animAttr} data-toggle-pick="${escapeHtml(s.name)}" class="sub-card ${doStagger ? 'sub-card-reveal' : ''} text-left rounded-2xl border-2 ${picked ? 'picked border-indigo-600' : 'border-slate-200 bg-white hover:border-indigo-300'} p-4 flex flex-col justify-between">
               <div class="flex items-start justify-between gap-2 w-full">
                 <div>
                   <div class="font-bold text-slate-900 text-sm sm:text-base">${escapeHtml(s.name)}</div>
@@ -1402,30 +1649,39 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
               <thead>
                 <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase">
                   <th class="py-2 pr-4">Subjects</th>
-                  <th class="py-2 pr-4">Attempted</th>
                   <th class="py-2 pr-4">Status</th>
                   <th class="py-2 pr-4">Date</th>
-                  ${state.settings.showResultsToStudent ? '<th class="py-2">Score</th>' : ''}
+                  <th class="py-2 text-right">Checked Sheet / Result</th>
                 </tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${mySubs.map(h => `
+                ${mySubs.map(h => {
+                  const canView = Boolean(h.resultAllowed || state.settings.showResultsToStudent) && h.reason !== 'In Progress';
+                  return `
                   <tr>
-                    <td class="py-2.5 pr-4 font-semibold text-slate-800">${escapeHtml(h.subjects.join(', '))}</td>
-                    <td class="py-2.5 pr-4 text-slate-600">${h.correct + h.wrong}/${h.total}</td>
+                    <td class="py-2.5 pr-4 font-semibold text-slate-800">${escapeHtml((h.subjects || []).join(', '))}</td>
                     <td class="py-2.5 pr-4">
-                      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${h.reason === 'Violation' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">
-                        ${h.reason === 'Violation' ? 'Violation Submit' : h.reason === 'Time Up' ? 'Time Up' : 'Submitted'}
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${h.reason === 'Violation' ? 'bg-rose-100 text-rose-700' : h.reason === 'In Progress' ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700'}">
+                        ${h.reason === 'Violation' ? 'Violation Submit' : h.reason === 'Time Up' ? 'Time Up' : h.reason === 'In Progress' ? 'In Progress' : 'Submitted'}
                       </span>
                     </td>
                     <td class="py-2.5 pr-4 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(h.timestamp)}</td>
-                    ${state.settings.showResultsToStudent ? `<td class="py-2.5 font-bold text-indigo-700">${h.percent}% (${h.correct}/${h.total})</td>` : ''}
-                  </tr>
-                `).join('')}
+                    <td class="py-2.5 text-right whitespace-nowrap">
+                      ${canView
+                        ? `<span class="text-xs font-bold mr-2 ${h.passed ? 'text-emerald-700' : 'text-rose-700'}">${h.correct}/${h.total} (${h.percent}%)</span>
+                           <button type="button" data-stu-view-paper="${h.id}" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition">View Checked Sheet</button>`
+                        : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">Pending Admin Approval</span>`
+                      }
+                    </td>
+                  </tr>`;
+                }).join('')}
               </tbody>
             </table>
           </div>
         `;
+        listEl.querySelectorAll('[data-stu-view-paper]').forEach(btn => {
+          btn.addEventListener('click', () => openPaperModal(btn.dataset.stuViewPaper, true));
+        });
       }
       lucide.createIcons();
     }
@@ -1459,6 +1715,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         id: 'sub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         student: state.user.name,
         roll: state.user.roll || '',
+        whatsapp: state.user.whatsapp || '',
         subjects: pickedSubs.map(s => s.name),
         items,
         answers: {},
@@ -1476,6 +1733,15 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         if (!state.session || state.session.submitted) return;
         state.session.remainingSec -= 1;
         updateTimerUI();
+        // Lightweight 12s heartbeat so Admin sees Online Now vs Offline / Net Slow
+        if (state.session.remainingSec % 12 === 0 && cloudEnabled && cloudDb) {
+          try {
+            cloudDb.collection('testpro_submissions').doc(state.session.id).update({
+              lastSeenAt: Date.now(),
+              timeTakenSec: Math.max(1, Math.round((Date.now() - state.session.startedAt) / 1000))
+            }).catch(() => {});
+          } catch (e) {}
+        }
         if (state.session.remainingSec <= 0) {
           finishTest('Time Up');
         }
@@ -1548,6 +1814,26 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         syncLiveSession('In Progress');
         showToast(`Warning: ${type} detected! (${state.session.violations.length}/${limit || '∞'})`, 'warn');
       }
+    }
+
+    function transitionToQuestion(newIdx, dir) {
+      if (!state.session || state.qTransitioning) return;
+      const qCard = document.querySelector('#view-test .exam-question-card');
+      state.qTransitioning = true;
+      haptic(18);
+      if (qCard) {
+        qCard.classList.remove('q-slide-next', 'q-slide-prev', 'q-rotate-out-next', 'q-rotate-out-prev');
+        void qCard.offsetWidth;
+        qCard.classList.add(dir === 'prev' ? 'q-rotate-out-prev' : 'q-rotate-out-next');
+      }
+      setTimeout(() => {
+        if (!state.session) { state.qTransitioning = false; return; }
+        state.lastQuestionDir = dir;
+        state.session.currentIndex = newIdx;
+        if (qCard) qCard.classList.remove('q-rotate-out-next', 'q-rotate-out-prev');
+        renderActiveQuestion();
+        state.qTransitioning = false;
+      }, 210);
     }
 
     function renderActiveQuestion() {
@@ -1646,14 +1932,24 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
 
       navEl.querySelectorAll('[data-jump]').forEach(btn => {
         btn.addEventListener('click', () => {
-          s.currentIndex = parseInt(btn.dataset.jump, 10);
-          renderActiveQuestion();
+          const targetIdx = parseInt(btn.dataset.jump, 10);
+          if (targetIdx !== s.currentIndex) {
+            transitionToQuestion(targetIdx, targetIdx > s.currentIndex ? 'next' : 'prev');
+          }
         });
       });
 
       document.getElementById('navCountAnswered').textContent = ansCount;
       document.getElementById('navCountFlagged').textContent = flagCount;
       document.getElementById('navCountUnanswered').textContent = total - ansCount;
+      const qCard = document.querySelector('#view-test .exam-question-card');
+      if (qCard && state.lastQuestionDir) {
+        const animCls = state.lastQuestionDir === 'prev' ? 'q-slide-prev' : 'q-slide-next';
+        qCard.classList.remove('q-slide-next', 'q-slide-prev');
+        void qCard.offsetWidth;
+        qCard.classList.add(animCls);
+        state.lastQuestionDir = null;
+      }
       lucide.createIcons();
     }
 
@@ -1706,6 +2002,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         id: s.id || ('sub_' + Date.now()),
         student: s.student,
         roll: s.roll || '',
+        whatsapp: s.whatsapp || '',
         subjects: [...s.subjects],
         total: totalMarks,
         correct: obtainedMarks,
@@ -1718,6 +2015,8 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         reason,
         violations: [...s.violations],
         paper,
+        resultAllowed: false,
+        lastSeenAt: Date.now(),
         timestamp: new Date().toLocaleString()
       };
     }
@@ -2133,7 +2432,122 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       lucide.createIcons();
     }
 
+    function getLiveStatusMeta(h) {
+      if (h.reason !== 'In Progress') {
+        const cls = h.reason === 'Violation'
+          ? 'bg-rose-100 text-rose-700'
+          : h.reason === 'Time Up'
+            ? 'bg-amber-100 text-amber-700'
+            : 'bg-emerald-100 text-emerald-700';
+        return { label: h.reason, cls, isOffline: false };
+      }
+      const last = Number(h.lastSeenAt || h.createdAt || 0);
+      const diffSec = last ? Math.floor((Date.now() - last) / 1000) : 9999;
+      if (diffSec <= 35) {
+        return { label: 'Online Now', cls: 'bg-emerald-100 text-emerald-700', isOffline: false };
+      }
+      const mins = Math.max(1, Math.floor(diffSec / 60));
+      const ago = diffSec < 120 ? `${diffSec}s ago` : `${mins}m ago`;
+      return { label: `Offline / Net Slow (${ago})`, cls: 'bg-amber-100 text-amber-800', isOffline: true };
+    }
+
+    function getCombinedSubmissions(list) {
+      const map = new Map();
+      (list || []).forEach(h => {
+        const rawName = (h.student || 'Unknown').trim();
+        const key = rawName.toLowerCase().replace(/\s+/g, ' ');
+        if (!map.has(key)) {
+          map.set(key, {
+            key,
+            student: rawName,
+            rolls: new Set(),
+            whatsapp: '',
+            subjects: new Set(),
+            breakdown: [],
+            correct: 0,
+            total: 0,
+            wrong: 0,
+            skipped: 0,
+            pendingShort: 0,
+            timeTakenSec: 0,
+            violations: [],
+            hasViolationReason: false,
+            hasInProgress: false,
+            allowedCount: 0,
+            hasTimeUp: false,
+            attemptsCount: 0,
+            latestTimestamp: h.timestamp || '',
+            ids: []
+          });
+        }
+        const g = map.get(key);
+        if (h.roll && String(h.roll).trim()) g.rolls.add(String(h.roll).trim());
+        if (!g.whatsapp && h.whatsapp && String(h.whatsapp).trim()) g.whatsapp = String(h.whatsapp).trim();
+        (h.subjects || []).forEach(s => g.subjects.add(s));
+        const subLabel = (h.subjects || []).join(', ') || 'Test';
+        g.breakdown.push(`${subLabel} (${Number(h.correct || 0)}/${Number(h.total || 0)})`);
+        g.correct += Number(h.correct || 0);
+        g.total += Number(h.total || 0);
+        g.wrong += Number(h.wrong || 0);
+        g.skipped += Number(h.skipped || 0);
+        g.pendingShort += Number(h.pendingShort || 0);
+        g.timeTakenSec += Number(h.timeTakenSec || 0);
+        if (Array.isArray(h.violations)) g.violations.push(...h.violations);
+        if (h.reason === 'Violation') g.hasViolationReason = true;
+        if (h.reason === 'In Progress') g.hasInProgress = true;
+        if (h.resultAllowed) g.allowedCount += 1;
+        if (h.reason === 'Time Up') g.hasTimeUp = true;
+        g.attemptsCount += 1;
+        g.ids.push(h.id);
+      });
+
+      return Array.from(map.values()).map(g => {
+        const obt = Math.round(g.correct * 100) / 100;
+        const tot = g.total || 1;
+        const percent = Math.round((obt / tot) * 100);
+        const passed = percent >= state.settings.passPercent;
+        const status = g.hasInProgress ? 'In Progress' : (g.hasViolationReason ? 'Violation' : (g.hasTimeUp ? 'Time Up' : 'Submitted'));
+        return {
+          key: g.key,
+          student: g.student,
+          roll: Array.from(g.rolls).join(', '),
+          whatsapp: g.whatsapp,
+          subjects: Array.from(g.subjects),
+          breakdown: g.breakdown.join(' | '),
+          correct: obt,
+          total: g.total,
+          wrong: g.wrong,
+          skipped: g.skipped,
+          pendingShort: g.pendingShort,
+          percent,
+          passed,
+          timeTakenSec: g.timeTakenSec,
+          violations: g.violations,
+          hasViolationReason: g.hasViolationReason,
+          attemptsCount: g.attemptsCount,
+          allAllowed: g.attemptsCount > 0 && g.allowedCount === g.attemptsCount,
+          status,
+          timestamp: g.latestTimestamp,
+          ids: g.ids
+        };
+      });
+    }
+
+    function updateResultModeButtons() {
+      const cb = document.getElementById('modeCombinedBtn');
+      const ib = document.getElementById('modeIndividualBtn');
+      if (!cb || !ib) return;
+      const isComb = state.adminResultMode === 'combined';
+      cb.className = isComb
+        ? 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition bg-indigo-600 text-white shadow-sm'
+        : 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition bg-white border border-slate-200 text-slate-600 hover:bg-slate-50';
+      ib.className = !isComb
+        ? 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition bg-indigo-600 text-white shadow-sm'
+        : 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 transition bg-white border border-slate-200 text-slate-600 hover:bg-slate-50';
+    }
+
     function renderAdminResults() {
+      updateResultModeButtons();
       const query = document.getElementById('adminResultSearch').value.trim().toLowerCase();
       const reasonF = document.getElementById('adminResultFilterReason').value;
       const filtered = state.submissions.filter(h => {
@@ -2150,6 +2564,113 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       const wrap = document.getElementById('adminResultsContainer');
       if (filtered.length === 0) {
         wrap.innerHTML = `<div class="text-center py-10 text-sm text-slate-500">No student submissions yet.</div>`;
+        return;
+      }
+
+      if (state.adminResultMode === 'combined') {
+        const combined = getCombinedSubmissions(filtered);
+        wrap.innerHTML = `
+          <div class="mb-3 text-xs text-slate-500">
+            Showing <strong>${combined.length}</strong> unique student(s) merged from <strong>${filtered.length}</strong> paper submission(s).
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead>
+                <tr class="border-b border-slate-200 text-xs text-slate-500 uppercase tracking-wide">
+                  <th class="py-2.5 pr-4">Name</th>
+                  <th class="py-2.5 pr-4">Tests &amp; Marks Breakdown</th>
+                  <th class="py-2.5 pr-4">Total Marks</th>
+                  <th class="py-2.5 pr-4">Percentage</th>
+                  <th class="py-2.5 pr-4">Total Time</th>
+                  <th class="py-2.5 pr-4">Violations</th>
+                  <th class="py-2.5 pr-4">Status</th>
+                  <th class="py-2.5 text-right no-print">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${combined.map(g => {
+                  const vCount = (g.violations || []).length;
+                  const vText = vCount > 0 ? `${vCount} (${escapeHtml(g.violations[0].type)})` : (g.hasViolationReason ? 'Yes' : 'None');
+                  const stBadge = g.status === 'In Progress'
+                    ? 'bg-sky-100 text-sky-700'
+                    : g.status === 'Violation'
+                      ? 'bg-rose-100 text-rose-700'
+                      : g.status === 'Time Up'
+                        ? 'bg-amber-100 text-amber-700'
+                        : 'bg-emerald-100 text-emerald-700';
+                  return `
+                  <tr>
+                    <td class="py-3 pr-4 whitespace-nowrap">
+                      <div class="font-bold text-slate-900">${escapeHtml(g.student)}</div>
+                      <div class="text-[11px] text-slate-500">${escapeHtml(g.roll || 'No Roll No')} • ${g.attemptsCount} Paper${g.attemptsCount === 1 ? '' : 's'}</div>
+                    </td>
+                    <td class="py-3 pr-4 text-xs text-slate-600 max-w-[260px]">
+                      <div class="font-semibold text-slate-800">${escapeHtml(g.subjects.join(', '))}</div>
+                      <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(g.breakdown)}</div>
+                    </td>
+                    <td class="py-3 pr-4 font-bold text-slate-900 whitespace-nowrap">${g.correct} / ${g.total}${g.pendingShort > 0 ? ` <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px]">Pending</span>` : ''}</td>
+                    <td class="py-3 pr-4 font-bold whitespace-nowrap ${g.passed ? 'text-emerald-700' : 'text-rose-700'}">${g.percent}% <span class="text-[10px] font-semibold">${g.passed ? 'PASS' : 'FAIL'}</span></td>
+                    <td class="py-3 pr-4 whitespace-nowrap">
+                      <div class="font-mono text-xs font-semibold text-slate-700">${formatTime(g.timeTakenSec)}</div>
+                      <div class="text-[10px] text-slate-400">${escapeHtml(g.timestamp)}</div>
+                    </td>
+                    <td class="py-3 pr-4 whitespace-nowrap">
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${vCount > 0 || g.hasViolationReason ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${vText}</span>
+                    </td>
+                    <td class="py-3 pr-4 whitespace-nowrap">
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${stBadge}">${escapeHtml(g.status === 'In Progress' ? 'Live / Unsubmitted' : g.status)}</span>
+                    </td>
+                    <td class="py-3 text-right whitespace-nowrap no-print">
+                      <button type="button" data-open-student="${escapeHtml(g.key)}" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold mr-1 transition">${g.attemptsCount > 1 ? 'View Papers' : 'Check Paper'}</button>
+                      <button type="button" data-allow-student="${escapeHtml(g.key)}" class="px-2.5 py-1.5 rounded-lg text-xs font-bold mr-1 transition ${g.allAllowed ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-amber-100 hover:bg-amber-200 text-amber-800'}" title="Allow or Hide all papers for this student">${g.allAllowed ? 'Allowed ✓' : 'Allow Result'}</button>
+                      <button type="button" data-send-student="${escapeHtml(g.key)}" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition" title="Send Combined Sheet on WhatsApp">WhatsApp</button>
+                    </td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+        wrap.querySelectorAll('[data-open-student]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.openStudent;
+            const stuSubs = filtered.filter(h => (h.student || 'Unknown').trim().toLowerCase().replace(/\s+/g, ' ') === key);
+            if (stuSubs.length === 1) {
+              openPaperModal(stuSubs[0].id);
+            } else {
+              document.getElementById('adminResultSearch').value = stuSubs[0].student;
+              state.adminResultMode = 'individual';
+              renderAdminResults();
+            }
+          });
+        });
+        wrap.querySelectorAll('[data-allow-student]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.allowStudent;
+            const g = combined.find(item => item.key === key);
+            const stuSubs = filtered.filter(h => (h.student || 'Unknown').trim().toLowerCase().replace(/\s+/g, ' ') === key);
+            if (!g || stuSubs.length === 0) return;
+            const nextVal = !g.allAllowed;
+            stuSubs.forEach(rec => {
+              rec.resultAllowed = nextVal;
+              upsertLocalSubmission(rec);
+              pushSubmissionToCloud(rec);
+            });
+            renderAdminResults();
+            showToast(nextVal ? `Result allowed for ${g.student} (${stuSubs.length} paper${stuSubs.length === 1 ? '' : 's'})!` : `Result hidden from ${g.student}.`);
+          });
+        });
+        wrap.querySelectorAll('[data-send-student]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.sendStudent;
+            const g = combined.find(item => item.key === key);
+            const stuSubs = filtered.filter(h => (h.student || 'Unknown').trim().toLowerCase().replace(/\s+/g, ' ') === key);
+            if (!g) return;
+            const text = stuSubs.length === 1 ? buildStudentWhatsAppText(stuSubs[0]) : buildCombinedWhatsAppText(g, stuSubs);
+            sendTextToWhatsApp(g.whatsapp || '', text);
+          });
+        });
+        lucide.createIcons();
         return;
       }
 
@@ -2172,13 +2693,8 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
               ${filtered.map(h => {
                 const vCount = (h.violations || []).length;
                 const vText = vCount > 0 ? `${vCount} (${escapeHtml(h.violations[0].type)})` : (h.reason === 'Violation' ? 'Yes' : 'None');
-                const stBadge = h.reason === 'In Progress'
-                  ? 'bg-sky-100 text-sky-700'
-                  : h.reason === 'Violation'
-                    ? 'bg-rose-100 text-rose-700'
-                    : h.reason === 'Time Up'
-                      ? 'bg-amber-100 text-amber-700'
-                      : 'bg-emerald-100 text-emerald-700';
+                const liveMeta = getLiveStatusMeta(h);
+                const stBadge = liveMeta.cls;
                 return `
                 <tr>
                   <td class="py-3 pr-4 whitespace-nowrap">
@@ -2196,10 +2712,13 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
                     <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${vCount > 0 || h.reason === 'Violation' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${vText}</span>
                   </td>
                   <td class="py-3 pr-4 whitespace-nowrap">
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${stBadge}">${escapeHtml(h.reason === 'In Progress' ? 'Live / Unsubmitted' : h.reason)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${stBadge}">${escapeHtml(liveMeta.label)}</span>
                   </td>
                   <td class="py-3 text-right whitespace-nowrap no-print">
                     <button type="button" data-view-paper="${h.id}" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold mr-1 transition">Check Paper</button>
+                    ${h.reason === 'In Progress' ? `<button type="button" data-force-submit="${h.id}" class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold mr-1 transition" title="Manually submit this student test">Submit Now</button>` : ''}
+                    <button type="button" data-toggle-allow="${h.id}" class="px-2.5 py-1.5 rounded-lg text-xs font-bold mr-1 transition ${h.resultAllowed ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : 'bg-amber-100 hover:bg-amber-200 text-amber-800'}" title="Allow or Hide student checked sheet">${h.resultAllowed ? 'Allowed ✓' : 'Allow Result'}</button>
+                    <button type="button" data-send-file="${h.id}" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold mr-1 transition" title="Send Checked Sheet on WhatsApp">WhatsApp</button>
                     <button type="button" data-del-res="${h.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 align-middle transition" title="Delete">
                       <i data-lucide="trash-2" class="w-4 h-4"></i>
                     </button>
@@ -2213,6 +2732,43 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
 
       wrap.querySelectorAll('[data-view-paper]').forEach(btn => {
         btn.addEventListener('click', () => openPaperModal(btn.dataset.viewPaper));
+      });
+      wrap.querySelectorAll('[data-force-submit]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rec = state.submissions.find(item => item.id === btn.dataset.forceSubmit);
+          if (!rec) return;
+          openConfirmModal(
+            `Submit "${rec.student}" Now?`,
+            'This will mark the live/offline test as Submitted with all currently saved answers and marks.',
+            'Submit Test',
+            () => {
+              rec.reason = 'Manual';
+              rec.lastSeenAt = Date.now();
+              upsertLocalSubmission(rec);
+              pushSubmissionToCloud(rec);
+              renderAdminResults();
+              showToast(`${rec.student}'s test submitted manually!`);
+            }
+          );
+        });
+      });
+      wrap.querySelectorAll('[data-toggle-allow]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rec = state.submissions.find(item => item.id === btn.dataset.toggleAllow);
+          if (!rec) return;
+          rec.resultAllowed = !rec.resultAllowed;
+          upsertLocalSubmission(rec);
+          pushSubmissionToCloud(rec);
+          renderAdminResults();
+          showToast(rec.resultAllowed ? `Result allowed for ${rec.student}!` : `Result hidden from ${rec.student}.`);
+        });
+      });
+      wrap.querySelectorAll('[data-send-file]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const rec = state.submissions.find(item => item.id === btn.dataset.sendFile);
+          if (!rec) return;
+          sendTextToWhatsApp(rec.whatsapp || '', buildStudentWhatsAppText(rec));
+        });
       });
       wrap.querySelectorAll('[data-del-res]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -2229,7 +2785,95 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       lucide.createIcons();
     }
 
-    function openPaperModal(subId) {
+    function normalizeWhatsAppPhone(raw) {
+      let digits = String(raw || '').replace(/[^0-9]/g, '');
+      if (!digits) return '';
+      if (digits.startsWith('00')) digits = digits.slice(2);
+      // Auto-convert local Pakistani mobile format 03xxxxxxxxx -> 923xxxxxxxxx
+      if (digits.startsWith('0') && digits.length === 11) {
+        digits = '92' + digits.slice(1);
+      } else if (digits.startsWith('3') && digits.length === 10) {
+        digits = '92' + digits;
+      }
+      return digits;
+    }
+
+    function sendTextToWhatsApp(rawPhone, text) {
+      const phone = normalizeWhatsAppPhone(rawPhone);
+      const url = phone
+        ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
+        : `https://wa.me/?text=${encodeURIComponent(text)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+      showToast(phone ? `Opening WhatsApp (${phone})...` : 'Opening WhatsApp (select contact)...');
+    }
+
+    function buildCombinedWhatsAppText(g, papers) {
+      const lines = [];
+      lines.push(`*TestPro Exam — Combined Result Sheet*`);
+      lines.push(`Name: ${g.student}${g.roll ? ` (${g.roll})` : ''}`);
+      lines.push(`Total Papers: ${g.attemptsCount}`);
+      lines.push(`Subjects: ${(g.subjects || []).join(', ')}`);
+      lines.push(`Breakdown: ${g.breakdown}`);
+      lines.push(`Total Marks: ${g.correct} / ${g.total} (${g.percent}%) — ${g.passed ? 'PASS' : 'FAIL'}`);
+      const vCount = (g.violations || []).length;
+      lines.push(`Violations: ${vCount > 0 ? vCount : 'None'}`);
+      lines.push(`Latest Date: ${g.timestamp || ''}`);
+      if (Array.isArray(papers) && papers.length > 0) {
+        lines.push('');
+        lines.push(`*Detailed Question Review:*`);
+        papers.forEach((p, pIdx) => {
+          lines.push(`--- Paper ${pIdx + 1}: ${(p.subjects || []).join(', ')} (${p.correct}/${p.total}) ---`);
+          (p.paper || []).forEach((q, i) => {
+            if (q.type === 'short') {
+              const maxM = q.maxMarks || 2;
+              const givenM = typeof q.givenMarks === 'number' ? q.givenMarks : 0;
+              lines.push(`${i + 1}. [Short Q] ${q.text} — ${q.graded ? `${givenM}/${maxM}` : 'Pending'}`);
+            } else {
+              const icon = q.status === 'correct' ? '✅' : q.status === 'wrong' ? '❌' : '⏭';
+              const stuAns = q.userAns !== null && q.options ? `${LETTERS[q.userAns]}) ${q.options[q.userAns]}` : 'Skipped';
+              const corAns = q.options ? `${LETTERS[q.correct]}) ${q.options[q.correct]}` : '-';
+              lines.push(`${i + 1}. ${icon} ${q.text}`);
+              lines.push(`   Your Ans: ${stuAns}${q.status !== 'correct' ? ` | Correct: ${corAns}` : ''}`);
+            }
+          });
+        });
+      }
+      return lines.join('\n');
+    }
+
+    function buildStudentWhatsAppText(r) {
+      const lines = [];
+      lines.push(`*TestPro Exam — Checked Answer Sheet*`);
+      lines.push(`Name: ${r.student}${r.roll ? ` (${r.roll})` : ''}`);
+      lines.push(`Subject(s): ${(r.subjects || []).join(', ')}`);
+      lines.push(`Marks: ${r.correct} / ${r.total} (${r.percent}%) — ${r.passed ? 'PASS' : 'FAIL'}`);
+      const vCount = (r.violations || []).length;
+      lines.push(`Violations: ${vCount > 0 ? vCount : 'None'} | Status: ${r.reason}`);
+      lines.push(`Date: ${r.timestamp || ''}`);
+      lines.push('');
+      lines.push(`*Question-by-Question Review:*`);
+      (r.paper || []).forEach((q, i) => {
+        if (q.type === 'short') {
+          const maxM = q.maxMarks || 2;
+          const givenM = typeof q.givenMarks === 'number' ? q.givenMarks : 0;
+          lines.push(`${i + 1}. [Short Q] ${q.text}`);
+          lines.push(`   Your Ans: ${q.userText ? q.userText : 'Skipped'}`);
+          lines.push(`   Marks: ${q.graded ? `${givenM}/${maxM}` : 'Pending'}`);
+        } else {
+          const stuAns = q.userAns !== null && q.options ? `${LETTERS[q.userAns]}) ${q.options[q.userAns]}` : 'Skipped';
+          const corAns = q.options ? `${LETTERS[q.correct]}) ${q.options[q.correct]}` : '-';
+          const icon = q.status === 'correct' ? '✅' : q.status === 'wrong' ? '❌' : '⏭';
+          lines.push(`${i + 1}. ${icon} ${q.text}`);
+          lines.push(`   Your Ans: ${stuAns}`);
+          if (q.status !== 'correct') {
+            lines.push(`   Correct Ans: ${corAns}`);
+          }
+        }
+      });
+      return lines.join('\n');
+    }
+
+    function openPaperModal(subId, isStudentView = false) {
       const r = state.submissions.find(item => item.id === subId);
       if (!r) return;
       document.getElementById('paperModalTitle').textContent = `${r.student}${r.roll ? ' (' + r.roll + ')' : ''} — ${r.correct}/${r.total} (${r.percent}%)`;
@@ -2265,10 +2909,10 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
               <p class="font-bold text-slate-900">${i + 1}. ${escapeHtml(q.text)}</p>
               <div class="rounded-lg bg-slate-900/50 border border-slate-200 p-2.5 text-slate-800 whitespace-pre-wrap">${q.userText ? escapeHtml(q.userText) : '<em class="text-slate-400">No answer typed</em>'}</div>
               ${q.modelAnswer ? `<div class="text-xs text-emerald-700"><strong>Model Answer:</strong> ${escapeHtml(q.modelAnswer)}</div>` : ''}
-              <div class="flex items-center gap-2 pt-1 no-print">
+              ${isStudentView ? '' : `<div class="flex items-center gap-2 pt-1 no-print">
                 <label class="text-xs font-semibold text-slate-600">Give Marks (0–${maxM}):</label>
                 <input type="number" min="0" max="${maxM}" step="0.5" value="${givenM}" data-short-idx="${i}" class="w-20 px-2.5 py-1 rounded-lg border text-xs font-bold" />
-              </div>
+              </div>`}
             </div>`;
         }
         const cls = q.status === 'correct' ? 'border-emerald-200 bg-emerald-50/40' : q.status === 'wrong' ? 'border-rose-200 bg-rose-50/40' : 'border-slate-200 bg-slate-50/60';
@@ -2287,11 +2931,56 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         `;
       }).join('');
 
-      const saveShortBtnHtml = hasShort
+      const saveShortBtnHtml = (hasShort && !isStudentView)
         ? `<div class="flex justify-end pt-2 no-print"><button type="button" id="saveShortMarksBtn" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold transition">Save Short Question Marks</button></div>`
         : '';
 
-      body.innerHTML = statsHtml + vioHtml + `<div class="space-y-2.5">${qsHtml}</div>` + saveShortBtnHtml;
+      const waShareBarHtml = `
+        <div class="rounded-xl border border-emerald-400/35 bg-emerald-500/10 p-3.5 space-y-2.5 no-print">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+              <i data-lucide="message-circle" class="w-4 h-4"></i> Send Checked Sheet to Student (Admin Approved)
+            </span>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="tel" id="waPhoneInput" value="${escapeHtml(r.whatsapp || '')}" placeholder="Student WhatsApp no (e.g. 03001234567)" class="flex-1 px-3 py-2 rounded-lg border text-xs font-mono" />
+            <button type="button" id="sendWaSheetBtn" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i> Send on WhatsApp
+            </button>
+            <button type="button" id="copyWaSheetBtn" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 whitespace-nowrap transition">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Text
+            </button>
+          </div>
+        </div>`;
+
+      body.innerHTML = statsHtml + vioHtml + (isStudentView ? '' : waShareBarHtml) + `<div class="space-y-2.5">${qsHtml}</div>` + saveShortBtnHtml;
+
+      const sendWaBtn = document.getElementById('sendWaSheetBtn');
+      if (sendWaBtn) {
+        sendWaBtn.addEventListener('click', () => {
+          const text = buildStudentWhatsAppText(r);
+          const rawPhone = document.getElementById('waPhoneInput')?.value || r.whatsapp || '';
+          sendTextToWhatsApp(rawPhone, text);
+        });
+      }
+      const copyWaBtn = document.getElementById('copyWaSheetBtn');
+      if (copyWaBtn) {
+        copyWaBtn.addEventListener('click', () => {
+          const text = buildStudentWhatsAppText(r);
+          const fallback = () => {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); showToast('Checked sheet copied for WhatsApp!'); }
+            catch (err) { showToast('Copy failed', 'error'); }
+            document.body.removeChild(ta);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => showToast('Checked sheet copied for WhatsApp!')).catch(fallback);
+          } else fallback();
+        });
+      }
 
       const saveBtn = document.getElementById('saveShortMarksBtn');
       if (saveBtn) {
@@ -2337,18 +3026,32 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
 
     function exportResultsCsv() {
       if (state.submissions.length === 0) return;
-      const headers = ['Student', 'Roll', 'Subjects', 'Correct', 'Wrong', 'Skipped', 'Total', 'Percent', 'Passed', 'Reason', 'ViolationsCount', 'TimeSec', 'Date'];
       const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const rows = state.submissions.map(h => [
-        h.student, h.roll || '', h.subjects.join(' | '), h.correct, h.wrong, h.skipped, h.total, h.percent,
-        h.passed ? 'Yes' : 'No', h.reason, (h.violations || []).length, h.timeTakenSec, h.timestamp
-      ].map(esc).join(','));
-      const csv = [headers.join(','), ...rows].join('\n');
+      let csv = '';
+      let fileName = 'testpro_submissions.csv';
+      if (state.adminResultMode === 'combined') {
+        const combined = getCombinedSubmissions(state.submissions);
+        const headers = ['Student', 'Roll', 'PapersCount', 'Subjects', 'Breakdown', 'ObtainedMarks', 'TotalMarks', 'Percent', 'Result', 'ViolationsCount', 'TotalTime', 'Status', 'LatestDate'];
+        const rows = combined.map(g => [
+          g.student, g.roll || '', g.attemptsCount, g.subjects.join(', '), g.breakdown,
+          g.correct, g.total, `${g.percent}%`, g.passed ? 'PASS' : 'FAIL',
+          (g.violations || []).length, formatTime(g.timeTakenSec), g.status, g.timestamp
+        ].map(esc).join(','));
+        csv = [headers.join(','), ...rows].join('\n');
+        fileName = 'testpro_combined_result_sheet.csv';
+      } else {
+        const headers = ['Student', 'Roll', 'Subjects', 'Correct', 'Wrong', 'Skipped', 'Total', 'Percent', 'Passed', 'Reason', 'ViolationsCount', 'TimeSec', 'Date'];
+        const rows = state.submissions.map(h => [
+          h.student, h.roll || '', (h.subjects || []).join(' | '), h.correct, h.wrong, h.skipped, h.total, h.percent,
+          h.passed ? 'Yes' : 'No', h.reason, (h.violations || []).length, h.timeTakenSec, h.timestamp
+        ].map(esc).join(','));
+        csv = [headers.join(','), ...rows].join('\n');
+      }
       const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = 'testpro_submissions.csv';
+      a.download = fileName;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -2453,12 +3156,27 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         e.preventDefault();
         const name = document.getElementById('loginStudentName').value.trim();
         const roll = document.getElementById('loginStudentRoll').value.trim();
+        const whatsapp = (document.getElementById('loginStudentWhatsapp')?.value || '').trim();
         if (!name) return;
-        state.user = { role: 'student', name, roll };
+        const loginCard = document.querySelector('#view-login .pro-card') || document.getElementById('view-login');
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+        haptic([30, 20, 40]);
+        if (loginCard) {
+          loginCard.classList.remove('book-page-turn');
+          void loginCard.offsetWidth;
+          loginCard.classList.add('book-page-turn');
+        }
+        state.user = { role: 'student', name, roll, whatsapp };
         saveStorage(STORAGE_KEYS.user, state.user);
-        e.target.reset();
-        switchView('home');
-        showToast(`Welcome, ${name}!`);
+        state.animateSubjectsOnce = true;
+        setTimeout(() => {
+          if (loginCard) loginCard.classList.remove('book-page-turn');
+          if (submitBtn) submitBtn.disabled = false;
+          e.target.reset();
+          switchView('home');
+          showToast(`Welcome, ${name}!`);
+        }, 700);
       });
 
       document.getElementById('adminLoginForm').addEventListener('submit', e => {
@@ -2489,7 +3207,73 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         state.selectedSubjects.clear();
         renderStudentHome();
       });
-      document.getElementById('startTestBtn').addEventListener('click', startCombinedTest);
+      document.getElementById('startTestBtn').addEventListener('click', () => {
+        const pickedSubs = getActiveSubjects().filter(s => state.selectedSubjects.has(s.name));
+        const hasQs = pickedSubs.some(s => state.questions.some(q => q.category === s.name));
+        if (!hasQs) {
+          showToast('No questions found in selected subjects.', 'error');
+          return;
+        }
+        const ov = document.getElementById('shuffleOverlay');
+        const bar = document.getElementById('shuffleBarFill');
+        const pctEl = document.getElementById('shufflePercentText');
+        const txtEl = document.getElementById('shuffleOverlayText');
+        const stage = document.getElementById('shuffleStage');
+
+        haptic([35, 30, 35, 30, 50]);
+        // Force replay of 3D card riffle animations every time
+        if (stage) {
+          stage.querySelectorAll('.shuffle-card').forEach((card, i) => {
+            card.classList.remove(`sc-${i + 1}`);
+            void card.offsetWidth;
+            card.classList.add(`sc-${i + 1}`);
+          });
+        }
+        if (bar) {
+          bar.classList.remove('shuffle-bar-fill');
+          void bar.offsetWidth;
+          bar.classList.add('shuffle-bar-fill');
+        }
+        if (ov) {
+          ov.classList.remove('hidden');
+          ov.classList.add('flex');
+        }
+
+        const stages = [
+          'Gathering selected subjects...',
+          'Shuffling question order...',
+          'Locking anti-cheat shield...',
+          'Ready! Launching your exam...'
+        ];
+        let pct = 0;
+        if (pctEl) pctEl.textContent = '0%';
+        if (txtEl) txtEl.textContent = stages[0];
+        const totalMs = 1800;
+        const stepMs = 45;
+        const inc = 100 / (totalMs / stepMs);
+        const timer = setInterval(() => {
+          pct = Math.min(100, pct + inc);
+          const rounded = Math.round(pct);
+          if (pctEl) pctEl.textContent = `${rounded}%`;
+          if (txtEl) {
+            if (rounded >= 85) txtEl.textContent = stages[3];
+            else if (rounded >= 55) txtEl.textContent = stages[2];
+            else if (rounded >= 28) txtEl.textContent = stages[1];
+            else txtEl.textContent = stages[0];
+          }
+          if (pct >= 100) clearInterval(timer);
+        }, stepMs);
+
+        setTimeout(() => {
+          clearInterval(timer);
+          if (ov) {
+            ov.classList.add('hidden');
+            ov.classList.remove('flex');
+          }
+          state.lastQuestionDir = 'next';
+          startCombinedTest();
+        }, totalMs + 120);
+      });
 
       // Active Test Controls
       document.getElementById('fullscreenBtn').addEventListener('click', () => {
@@ -2523,14 +3307,12 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       if (mNext) mNext.addEventListener('click', () => document.getElementById('nextBtn').click());
       document.getElementById('prevBtn').addEventListener('click', () => {
         if (!state.session || state.session.currentIndex === 0) return;
-        state.session.currentIndex--;
-        renderActiveQuestion();
+        transitionToQuestion(state.session.currentIndex - 1, 'prev');
       });
       document.getElementById('nextBtn').addEventListener('click', () => {
         if (!state.session) return;
         if (state.session.currentIndex < state.session.items.length - 1) {
-          state.session.currentIndex++;
-          renderActiveQuestion();
+          transitionToQuestion(state.session.currentIndex + 1, 'next');
         } else {
           confirmManualSubmit();
         }
@@ -2696,23 +3478,48 @@ Correct: C`;
       });
 
       // Results Admin Controls
+      document.getElementById('modeCombinedBtn').addEventListener('click', () => {
+        state.adminResultMode = 'combined';
+        renderAdminResults();
+      });
+      document.getElementById('modeIndividualBtn').addEventListener('click', () => {
+        state.adminResultMode = 'individual';
+        renderAdminResults();
+      });
       document.getElementById('adminResultSearch').addEventListener('input', renderAdminResults);
       document.getElementById('adminResultFilterReason').addEventListener('change', renderAdminResults);
       document.getElementById('exportCsvBtn').addEventListener('click', exportResultsCsv);
       document.getElementById('copySheetBtn').addEventListener('click', () => {
         if (state.submissions.length === 0) return;
-        const header = ['Name', 'Roll No', 'Subject', 'Marks', 'Total', 'Percentage', 'Result', 'Attempt Time', 'Violation', 'Status', 'Date'].join('\t');
-        const rows = state.submissions.map(h => {
-          const vCount = (h.violations || []).length;
-          const vStr = vCount > 0 ? `${vCount} (${h.violations[0].type})` : (h.reason === 'Violation' ? 'Yes' : 'None');
-          return [
-            h.student, h.roll || '-', (h.subjects || []).join(', '),
-            h.correct, h.total, `${h.percent}%`, h.passed ? 'PASS' : 'FAIL',
-            formatTime(h.timeTakenSec), vStr,
-            h.reason === 'In Progress' ? 'Unsubmitted' : h.reason, h.timestamp
-          ].join('\t');
-        });
-        const tsv = [header, ...rows].join('\n');
+        let tsv = '';
+        if (state.adminResultMode === 'combined') {
+          const combined = getCombinedSubmissions(state.submissions);
+          const header = ['Name', 'Roll No', 'Papers', 'Subjects', 'Breakdown', 'Marks', 'Total', 'Percentage', 'Result', 'Total Time', 'Violations', 'Status', 'Latest Date'].join('\t');
+          const rows = combined.map(g => {
+            const vCount = (g.violations || []).length;
+            const vStr = vCount > 0 ? `${vCount} (${g.violations[0].type})` : (g.hasViolationReason ? 'Yes' : 'None');
+            return [
+              g.student, g.roll || '-', g.attemptsCount, g.subjects.join(', '), g.breakdown,
+              g.correct, g.total, `${g.percent}%`, g.passed ? 'PASS' : 'FAIL',
+              formatTime(g.timeTakenSec), vStr,
+              g.status === 'In Progress' ? 'Unsubmitted' : g.status, g.timestamp
+            ].join('\t');
+          });
+          tsv = [header, ...rows].join('\n');
+        } else {
+          const header = ['Name', 'Roll No', 'Subject', 'Marks', 'Total', 'Percentage', 'Result', 'Attempt Time', 'Violation', 'Status', 'Date'].join('\t');
+          const rows = state.submissions.map(h => {
+            const vCount = (h.violations || []).length;
+            const vStr = vCount > 0 ? `${vCount} (${h.violations[0].type})` : (h.reason === 'Violation' ? 'Yes' : 'None');
+            return [
+              h.student, h.roll || '-', (h.subjects || []).join(', '),
+              h.correct, h.total, `${h.percent}%`, h.passed ? 'PASS' : 'FAIL',
+              formatTime(h.timeTakenSec), vStr,
+              h.reason === 'In Progress' ? 'Unsubmitted' : h.reason, h.timestamp
+            ].join('\t');
+          });
+          tsv = [header, ...rows].join('\n');
+        }
         const fallbackCopy = () => {
           const ta = document.createElement('textarea');
           ta.value = tsv;
@@ -2853,6 +3660,13 @@ Correct: C`;
           renderActiveQuestion();
         }
       });
+
+      // Refresh Admin Results live status badges every 10s (no page reload needed)
+      setInterval(() => {
+        if (state.view === 'admin' && state.adminTab === 'results' && state.submissions.some(s => s.reason === 'In Progress')) {
+          renderAdminResults();
+        }
+      }, 10000);
 
       initCloudSync();
       if (state.user) switchView(state.user.role === 'admin' ? 'admin' : 'home');
