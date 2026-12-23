@@ -686,6 +686,7 @@
           </div>
         </div>
 
+        <div id="studentResumeBanner" class="hidden mb-4"></div>
         <div id="studentTestPickerWrap" class="mb-4 space-y-2 hidden">
           <div class="text-xs font-bold uppercase tracking-wider text-indigo-300">1. Select Test</div>
           <div id="studentTestCards" class="flex flex-wrap gap-2.5"></div>
@@ -1656,6 +1657,30 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       if (!state.tests.some(t => t.id === state.selectedAdminTestId)) {
         state.selectedAdminTestId = state.tests[0].id;
       }
+      const resumeBanner = document.getElementById('studentResumeBanner');
+      if (resumeBanner) {
+        const stuKey = normalizeStudentNameKey(state.user.name);
+        const resumable = state.submissions.find(h => normalizeStudentNameKey(h.student) === stuKey && h.reason === 'In Progress');
+        if (resumable) {
+          const ansDone = (resumable.paper || []).filter(q => q.type === 'short' ? Boolean(q.userText) : (q.userAns !== null && q.userAns !== undefined)).length;
+          resumeBanner.className = 'mb-4 rounded-2xl border-2 border-amber-400/50 bg-amber-500/15 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
+          resumeBanner.innerHTML = `
+            <div>
+              <div class="text-sm font-extrabold text-amber-300 flex items-center gap-1.5">
+                <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Unfinished Test Found (Resume Available)
+              </div>
+              <p class="text-xs text-slate-200 mt-0.5">${escapeHtml(getSubmissionTestLabel(resumable))} — ${escapeHtml((resumable.subjects || []).join(', '))} • ${ansDone} question(s) already saved.</p>
+            </div>
+            <button type="button" id="resumeTestBtn" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold whitespace-nowrap transition">Resume Test</button>
+          `;
+          resumeBanner.classList.remove('hidden');
+          const rBtn = document.getElementById('resumeTestBtn');
+          if (rBtn) rBtn.addEventListener('click', () => resumeActiveSubmission(resumable.id));
+        } else {
+          resumeBanner.classList.add('hidden');
+          resumeBanner.innerHTML = '';
+        }
+      }
       const activeTests = state.tests.filter(t => t.active);
       if (!activeTests.some(t => t.id === state.selectedStudentTestId)) {
         state.selectedStudentTestId = activeTests[0] ? activeTests[0].id : state.tests[0].id;
@@ -1917,6 +1942,100 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       }
     }
 
+    function resumeActiveSubmission(subId) {
+      const rec = state.submissions.find(h => h.id === subId && h.reason === 'In Progress');
+      if (!rec) {
+        showToast('This test is no longer resumable.', 'warn');
+        renderStudentHome();
+        return;
+      }
+      // Rebuild exact items array from saved paper snapshot (preserves question order & choices)
+      const items = (rec.paper || []).map((q, i) => ({
+        id: 'resumed_' + i + '_' + (rec.id || ''),
+        category: q.category || (rec.subjects && rec.subjects[0]) || 'General',
+        type: q.type === 'short' ? 'short' : 'mcq',
+        text: q.text,
+        options: Array.isArray(q.options) ? q.options : [],
+        correct: q.correct,
+        marks: q.maxMarks || (q.type === 'short' ? 2 : 1),
+        explanation: q.explanation || q.modelAnswer || ''
+      }));
+      if (items.length === 0) {
+        showToast('Could not restore saved questions.', 'error');
+        return;
+      }
+      const answers = {};
+      (rec.paper || []).forEach((q, i) => {
+        const qid = items[i].id;
+        if (q.type === 'short') {
+          if (q.userText) answers[qid] = q.userText;
+        } else if (q.userAns !== null && q.userAns !== undefined) {
+          answers[qid] = q.userAns;
+        }
+      });
+
+      const subMins = getActiveSubjectsForStudentTest(rec.testId || getDefaultTestId())
+        .filter(s => (rec.subjects || []).includes(s.name))
+        .reduce((sum, s) => sum + (parseInt(s.minutes, 10) || 5), 0);
+      const totalDuration = Math.max(120, (subMins || 10) * 60);
+      const remainingSec = Math.max(60, totalDuration - Number(rec.timeTakenSec || 0));
+
+      stopTimer();
+      state.session = {
+        id: rec.id,
+        student: state.user.name,
+        roll: state.user.roll || rec.roll || '',
+        testLabel: rec.testLabel || getTestById(rec.testId || getDefaultTestId()).name,
+        testId: rec.testId || getDefaultTestId(),
+        testDate: rec.testDate || getLocalDateKey(Date.now()),
+        subjects: [...(rec.subjects || [])],
+        items,
+        answers,
+        flagged: {},
+        violations: [...(rec.violations || [])],
+        resumedCount: Number(rec.resumedCount || 0) + 1,
+        currentIndex: 0,
+        startedAt: Date.now() - (Number(rec.timeTakenSec || 0) * 1000),
+        durationSec: totalDuration,
+        remainingSec,
+        timerId: null,
+        submitted: false
+      };
+
+      state.session.timerId = setInterval(() => {
+        if (!state.session || state.session.submitted) return;
+        state.session.remainingSec -= 1;
+        updateTimerUI();
+        if (state.session.remainingSec % 12 === 0 && cloudEnabled && cloudDb) {
+          try {
+            cloudDb.collection('testpro_submissions').doc(state.session.id).update({
+              lastSeenAt: Date.now(),
+              timeTakenSec: Math.max(1, Math.round((Date.now() - state.session.startedAt) / 1000))
+            }).catch(() => {});
+          } catch (e) {}
+        }
+        if (state.session.remainingSec <= 0) {
+          finishTest('Time Up');
+        }
+      }, 1000);
+
+      try {
+        if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
+          document.documentElement.requestFullscreen().then(() => {
+            if (state.session) state.session.wasFullscreen = true;
+          }).catch(() => {});
+        }
+      } catch (e) {}
+
+      syncLiveSession('In Progress');
+      state.lastQuestionDir = 'next';
+      switchView('test');
+      renderActiveQuestion();
+      updateTimerUI();
+      updateViolationBanner();
+      showToast(`Test resumed (${state.session.resumedCount}x)!`);
+    }
+
     function startCombinedTest() {
       const curTest = getTestById(state.selectedStudentTestId);
       const pickedSubs = getActiveSubjectsForStudentTest(curTest.id).filter(s => state.selectedSubjects.has(s.name));
@@ -1944,6 +2063,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         answers: {},
         flagged: {},
         violations: [],
+        resumedCount: 0,
         currentIndex: 0,
         testLabel: (curTest && curTest.name ? curTest.name : (state.settings.activeTestLabel || 'Test 1')).trim(),
         testId: curTest.id,
@@ -2242,6 +2362,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         timeTakenSec,
         reason,
         violations: [...s.violations],
+        resumedCount: Number(s.resumedCount || 0),
         paper,
         resultAllowed: false,
         lastSeenAt: Date.now(),
@@ -3447,7 +3568,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
                     <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${vCount > 0 || h.reason === 'Violation' ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${vText}</span>
                   </td>
                   <td class="py-3 pr-4 whitespace-nowrap">
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${stBadge}">${escapeHtml(liveMeta.label)}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${stBadge}">${escapeHtml(liveMeta.label)}</span>${Number(h.resumedCount || 0) > 0 ? `<div class="mt-1"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">Resumed ${h.resumedCount}x</span></div>` : ''}
                   </td>
                   <td class="py-3 text-right whitespace-nowrap no-print">
                     <button type="button" data-view-paper="${h.id}" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold mr-1 transition">Check Paper</button>
@@ -3926,7 +4047,14 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       ensureValidTestSelections();
       state.students = loadStorage(STORAGE_KEYS.students, []);
       if (!Array.isArray(state.students)) state.students = [];
-      state.user = loadStorage(STORAGE_KEYS.user, null);
+      const savedUser = loadStorage(STORAGE_KEYS.user, null);
+      if (savedUser && savedUser.role === 'admin') {
+        state.user = savedUser;
+      } else {
+        // Students must log in fresh whenever they reopen or refresh the site
+        state.user = null;
+        saveStorage(STORAGE_KEYS.user, null);
+      }
 
       function openAdminSecretModal() {
         if (state.view === 'test' && state.session && !state.session.submitted) return;
