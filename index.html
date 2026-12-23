@@ -686,6 +686,11 @@
           </div>
         </div>
 
+        <div id="studentTestPickerWrap" class="mb-4 space-y-2 hidden">
+          <div class="text-xs font-bold uppercase tracking-wider text-indigo-300">1. Select Test</div>
+          <div id="studentTestCards" class="flex flex-wrap gap-2.5"></div>
+        </div>
+        <div class="text-xs font-bold uppercase tracking-wider text-indigo-300 mb-2">2. Select Subject(s)</div>
         <div id="studentSubjectCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
 
         <!-- Summary & Start Bar -->
@@ -906,6 +911,34 @@
 
       <!-- ADMIN TAB: SUBJECTS -->
       <div id="admin-tab-subjects" class="space-y-6">
+        <!-- TESTS MANAGER (Test 1, Test 2, Test 3... each with own Date & Subjects) -->
+        <div class="bg-white rounded-2xl border border-indigo-400/30 p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
+                <i data-lucide="layers" class="w-5 h-5 text-indigo-600"></i>
+                Tests / Sessions (Separate Subjects per Test)
+              </h2>
+              <p class="text-xs text-slate-500">Click any Test card (Test 1, Test 2...) below to view or add its own subjects. Subjects in Test 1 and Test 2 never mix.</p>
+            </div>
+          </div>
+
+          <form id="createTestForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+            <div class="sm:col-span-2">
+              <label for="inputTestName" class="block text-xs font-semibold text-slate-600 mb-1">Test Name / Number</label>
+              <input id="inputTestName" required type="text" placeholder="e.g. Test 2 or Midterm Quiz" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="inputTestDate" class="block text-xs font-semibold text-slate-600 mb-1">Test Date</label>
+              <input id="inputTestDate" type="date" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <button type="submit" class="py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i> Add Test
+            </button>
+          </form>
+
+          <div id="adminTestsCards" class="flex flex-wrap gap-2.5 pt-1"></div>
+        </div>
         <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs">
           <div class="flex items-center justify-between mb-4">
             <h2 id="subFormTitle" class="text-lg font-extrabold text-slate-900 flex items-center gap-2">
@@ -1325,6 +1358,11 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         cloudDb.collection('testpro_config').doc('main').onSnapshot(doc => {
           if (!doc.exists) return;
           const data = doc.data() || {};
+          if (Array.isArray(data.tests) && data.tests.length > 0) {
+            state.tests = data.tests;
+            ensureValidTestSelections();
+            saveStorage(STORAGE_KEYS.tests, state.tests, true);
+          }
           if (Array.isArray(data.subjects)) {
             state.subjects = data.subjects;
             saveStorage(STORAGE_KEYS.subjects, state.subjects, true);
@@ -1390,6 +1428,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       if (!cloudEnabled || !cloudDb) return;
       try {
         cloudDb.collection('testpro_config').doc('main').set({
+          tests: state.tests,
           subjects: state.subjects,
           questions: state.questions,
           settings: state.settings,
@@ -1465,7 +1504,8 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       violationLimit: 1, // 1 = auto-submit on 1st violation
       showResultsToStudent: false, // Answers hidden from students by default
       shuffleQuestions: true,
-      adminPass: 'admin123'
+      adminPass: 'admin123',
+      activeTestLabel: 'Test 1'
     };
 
     const STORAGE_KEYS = {
@@ -1474,7 +1514,8 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       submissions: 'testpro_exam_submissions_v3',
       settings: 'testpro_exam_settings_v3',
       user: 'testpro_exam_user_v3',
-      students: 'testpro_exam_students_v3'
+      students: 'testpro_exam_students_v3',
+      tests: 'testpro_exam_tests_v3'
     };
 
     const LETTERS = ['A', 'B', 'C', 'D'];
@@ -1490,6 +1531,9 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       questions: [],
       submissions: [],
       students: [],
+      tests: [],
+      selectedAdminTestId: 'test_1',
+      selectedStudentTestId: 'test_1',
       authMode: 'login',
       settings: { ...DEFAULT_SETTINGS },
       selectedSubjects: new Set(),
@@ -1510,7 +1554,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
     function saveStorage(key, val, skipCloud = false) {
       try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
       if (!skipCloud && cloudEnabled) {
-        if (key === STORAGE_KEYS.subjects || key === STORAGE_KEYS.questions || key === STORAGE_KEYS.settings) {
+        if (key === STORAGE_KEYS.tests || key === STORAGE_KEYS.subjects || key === STORAGE_KEYS.questions || key === STORAGE_KEYS.settings) {
           pushConfigToCloud();
         }
       }
@@ -1575,8 +1619,52 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       return a;
     }
 
+    function getDefaultTestId() {
+      return (state.tests && state.tests[0] && state.tests[0].id) || 'test_1';
+    }
+
+    function getTestById(id) {
+      return (state.tests || []).find(t => t.id === id) || (state.tests || [])[0] || { id: 'test_1', name: 'Test 1', date: getLocalDateKey(Date.now()), active: true };
+    }
+
+    function getSubjectTestId(s) {
+      return (s && s.testId) ? s.testId : getDefaultTestId();
+    }
+
+    function getQuestionTestId(q) {
+      return (q && q.testId) ? q.testId : getDefaultTestId();
+    }
+
+    function countQuestionsForSubject(s) {
+      const tid = getSubjectTestId(s);
+      return state.questions.filter(q => q.category === s.name && getQuestionTestId(q) === tid).length;
+    }
+
+    function getQuestionsForSubject(s) {
+      const tid = getSubjectTestId(s);
+      return state.questions.filter(q => q.category === s.name && getQuestionTestId(q) === tid);
+    }
+
+    function ensureValidTestSelections() {
+      if (!Array.isArray(state.tests) || state.tests.length === 0) {
+        state.tests = [{ id: 'test_1', name: state.settings.activeTestLabel || 'Test 1', date: getLocalDateKey(Date.now()), active: true }];
+      }
+      if (!state.tests.some(t => t.id === state.selectedAdminTestId)) {
+        state.selectedAdminTestId = state.tests[0].id;
+      }
+      const activeTests = state.tests.filter(t => t.active);
+      if (!activeTests.some(t => t.id === state.selectedStudentTestId)) {
+        state.selectedStudentTestId = activeTests[0] ? activeTests[0].id : state.tests[0].id;
+      }
+    }
+
     function getActiveSubjects() {
       return state.subjects.filter(s => s.active);
+    }
+
+    function getActiveSubjectsForStudentTest(testId) {
+      const target = testId || state.selectedStudentTestId || getDefaultTestId();
+      return state.subjects.filter(s => s.active && getSubjectTestId(s) === target);
     }
 
     function haptic(pattern = 25) {
@@ -1688,7 +1776,31 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         ? '• Instant result visible after submit'
         : '• Answers are kept private';
 
-      const activeSubs = getActiveSubjects();
+      ensureValidTestSelections();
+      const activeTests = state.tests.filter(t => t.active);
+      const tPickerWrap = document.getElementById('studentTestPickerWrap');
+      const tCards = document.getElementById('studentTestCards');
+      if (tPickerWrap && tCards) {
+        tPickerWrap.classList.toggle('hidden', activeTests.length === 0);
+        tCards.innerHTML = activeTests.map(t => {
+          const isPicked = t.id === state.selectedStudentTestId;
+          const subCnt = state.subjects.filter(s => s.active && getSubjectTestId(s) === t.id).length;
+          return `
+            <button type="button" data-pick-stu-test="${escapeHtml(t.id)}" class="px-4 py-2.5 rounded-2xl border-2 text-left transition ${isPicked ? 'bg-indigo-600/30 border-indigo-400 text-white shadow-lg shadow-indigo-500/20' : 'bg-slate-900/50 border-slate-300/30 text-slate-300 hover:border-indigo-400/60'}">
+              <div class="font-extrabold text-sm leading-tight">${escapeHtml(t.name)}</div>
+              <div class="text-[10px] ${isPicked ? 'text-indigo-200' : 'text-slate-400'} mt-0.5">${t.date ? formatShortDate(t.date) + ' • ' : ''}${subCnt} Subject${subCnt === 1 ? '' : 's'}</div>
+            </button>`;
+        }).join('');
+        tCards.querySelectorAll('[data-pick-stu-test]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedStudentTestId = btn.dataset.pickStuTest;
+            state.selectedSubjects.clear();
+            state.animateSubjectsOnce = true;
+            renderStudentHome();
+          });
+        });
+      }
+      const activeSubs = getActiveSubjectsForStudentTest(state.selectedStudentTestId);
       // Remove any stale selected subjects that were deleted or hidden
       const activeNames = new Set(activeSubs.map(s => s.name));
       [...state.selectedSubjects].forEach(n => { if (!activeNames.has(n)) state.selectedSubjects.delete(n); });
@@ -1700,7 +1812,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         const doStagger = Boolean(state.animateSubjectsOnce);
         state.animateSubjectsOnce = false;
         wrap.innerHTML = activeSubs.map((s, sIdx) => {
-          const cnt = state.questions.filter(q => q.category === s.name).length;
+          const cnt = countQuestionsForSubject(s);
           const picked = state.selectedSubjects.has(s.name);
           const mins = s.minutes || 5;
           const animAttr = doStagger ? `style="animation-delay: ${Math.min(sIdx * 65, 500)}ms"` : '';
@@ -1735,7 +1847,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
 
       // Totals
       const pickedSubs = activeSubs.filter(s => state.selectedSubjects.has(s.name));
-      const totalQs = pickedSubs.reduce((sum, s) => sum + state.questions.filter(q => q.category === s.name).length, 0);
+      const totalQs = pickedSubs.reduce((sum, s) => sum + countQuestionsForSubject(s), 0);
       const totalMins = pickedSubs.reduce((sum, s) => sum + (parseInt(s.minutes, 10) || 5), 0);
 
       document.getElementById('sumSubs').textContent = `${pickedSubs.length} Subject${pickedSubs.length === 1 ? '' : 's'}`;
@@ -1802,11 +1914,11 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
     }
 
     function startCombinedTest() {
-      const pickedSubs = getActiveSubjects().filter(s => state.selectedSubjects.has(s.name));
+      const curTest = getTestById(state.selectedStudentTestId);
+      const pickedSubs = getActiveSubjectsForStudentTest(curTest.id).filter(s => state.selectedSubjects.has(s.name));
       let items = [];
       pickedSubs.forEach(s => {
-        const subQs = state.questions.filter(q => q.category === s.name);
-        items.push(...subQs);
+        items.push(...getQuestionsForSubject(s));
       });
       if (items.length === 0) {
         showToast('No questions found in selected subjects.', 'error');
@@ -1829,6 +1941,9 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         flagged: {},
         violations: [],
         currentIndex: 0,
+        testLabel: (curTest && curTest.name ? curTest.name : (state.settings.activeTestLabel || 'Test 1')).trim(),
+        testId: curTest.id,
+        testDate: curTest.date || getLocalDateKey(Date.now()),
         startedAt: Date.now(),
         durationSec,
         remainingSec: durationSec,
@@ -1846,6 +1961,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
             cloudDb.collection('testpro_submissions').doc(state.session.id).update({
               lastSeenAt: Date.now(),
         dateKey: getLocalDateKey(Date.now()),
+        testLabel: (s.testLabel || state.settings.activeTestLabel || 'Test 1').trim(),
               timeTakenSec: Math.max(1, Math.round((Date.now() - state.session.startedAt) / 1000))
             }).catch(() => {});
           } catch (e) {}
@@ -2327,21 +2443,94 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
     }
 
     function renderAdminBulk() {
+      ensureValidTestSelections();
       const sel = document.getElementById('bulkSubject');
       const prev = sel.value;
-      sel.innerHTML = state.subjects.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('');
+      sel.innerHTML = state.subjects.map(s => {
+        const tn = getTestById(getSubjectTestId(s)).name;
+        const val = `${getSubjectTestId(s)}::${s.name}`;
+        return `<option value="${escapeHtml(val)}">${escapeHtml(s.name)} (${escapeHtml(tn)})</option>`;
+      }).join('');
       if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
       renderBulkPreview();
     }
 
     function renderAdminSubjects() {
+      ensureValidTestSelections();
+      const dateInp = document.getElementById('inputTestDate');
+      if (dateInp && !dateInp.value) dateInp.value = getLocalDateKey(Date.now());
+
+      const testsWrap = document.getElementById('adminTestsCards');
+      if (testsWrap) {
+        testsWrap.innerHTML = state.tests.map(t => {
+          const isSel = t.id === state.selectedAdminTestId;
+          const subCnt = state.subjects.filter(s => getSubjectTestId(s) === t.id).length;
+          return `
+            <div class="inline-flex items-center gap-1.5 rounded-2xl border-2 px-3 py-2 transition ${isSel ? 'border-indigo-400 bg-indigo-600/25 shadow-md shadow-indigo-500/20' : 'border-slate-300/30 bg-slate-900/40'}">
+              <button type="button" data-pick-admin-test="${escapeHtml(t.id)}" class="text-left pr-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-extrabold text-sm text-white">${escapeHtml(t.name)}</span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${t.active ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-200 text-slate-600'}">${t.active ? 'Active' : 'Hidden'}</span>
+                </div>
+                <div class="text-[10px] text-slate-300">${t.date ? formatShortDate(t.date) + ' • ' : ''}${subCnt} Subject${subCnt === 1 ? '' : 's'}</div>
+              </button>
+              <button type="button" data-toggle-test="${escapeHtml(t.id)}" class="p-1 rounded-lg text-slate-300 hover:text-emerald-300 hover:bg-emerald-500/15" title="${t.active ? 'Hide Test' : 'Activate Test'}">
+                <i data-lucide="${t.active ? 'eye' : 'eye-off'}" class="w-3.5 h-3.5"></i>
+              </button>
+              ${state.tests.length > 1 ? `<button type="button" data-del-test="${escapeHtml(t.id)}" class="p-1 rounded-lg text-slate-300 hover:text-rose-400 hover:bg-rose-500/15" title="Delete Test">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>` : ''}
+            </div>`;
+        }).join('');
+
+        testsWrap.querySelectorAll('[data-pick-admin-test]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedAdminTestId = btn.dataset.pickAdminTest;
+            const tObj = getTestById(state.selectedAdminTestId);
+            state.settings.activeTestLabel = tObj.name;
+            renderAdminSubjects();
+          });
+        });
+        testsWrap.querySelectorAll('[data-toggle-test]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const t = state.tests.find(item => item.id === btn.dataset.toggleTest);
+            if (!t) return;
+            t.active = !t.active;
+            saveStorage(STORAGE_KEYS.tests, state.tests);
+            renderAdminSubjects();
+            showToast(`${t.name} is now ${t.active ? 'Active' : 'Hidden'}`);
+          });
+        });
+        testsWrap.querySelectorAll('[data-del-test]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const t = state.tests.find(item => item.id === btn.dataset.delTest);
+            if (!t || state.tests.length <= 1) return;
+            const sCnt = state.subjects.filter(s => getSubjectTestId(s) === t.id).length;
+            openConfirmModal(`Delete "${t.name}"?`, `Removes this test and its ${sCnt} subject(s). Past submitted results stay safe.`, 'Delete Test', () => {
+              state.tests = state.tests.filter(item => item.id !== t.id);
+              state.subjects = state.subjects.filter(s => getSubjectTestId(s) !== t.id);
+              state.questions = state.questions.filter(q => getQuestionTestId(q) !== t.id);
+              ensureValidTestSelections();
+              saveStorage(STORAGE_KEYS.tests, state.tests);
+              saveStorage(STORAGE_KEYS.subjects, state.subjects);
+              saveStorage(STORAGE_KEYS.questions, state.questions);
+              renderAdmin();
+              showToast(`${t.name} deleted`);
+            }, true);
+          });
+        });
+      }
+
+      const activeTestObj = getTestById(state.selectedAdminTestId);
+      const visibleSubs = state.subjects.filter(s => getSubjectTestId(s) === activeTestObj.id);
       const list = document.getElementById('adminSubjectsList');
-      if (state.subjects.length === 0) {
-        list.innerHTML = `<div class="col-span-full text-center py-8 text-sm text-slate-500">No subjects added yet.</div>`;
+      if (visibleSubs.length === 0) {
+        list.innerHTML = `<div class="col-span-full text-center py-8 text-sm text-slate-500">No subjects inside <strong>${escapeHtml(activeTestObj.name)}</strong> yet. Add one above!</div>`;
+        lucide.createIcons();
         return;
       }
-      list.innerHTML = state.subjects.map(s => {
-        const cnt = state.questions.filter(q => q.category === s.name).length;
+      list.innerHTML = visibleSubs.map(s => {
+        const cnt = countQuestionsForSubject(s);
         return `
           <div class="rounded-2xl border border-slate-200 p-4 flex items-start justify-between gap-3 bg-slate-50/40">
             <div class="min-w-0">
@@ -2399,7 +2588,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         btn.addEventListener('click', () => {
           const s = state.subjects.find(item => item.id === btn.dataset.delSub);
           if (!s) return;
-          const cnt = state.questions.filter(q => q.category === s.name).length;
+          const cnt = countQuestionsForSubject(s);
           openConfirmModal(`Delete "${s.name}"?`, `This removes the subject and its ${cnt} question(s).`, 'Delete', () => {
             state.subjects = state.subjects.filter(item => item.id !== s.id);
             state.questions = state.questions.filter(q => q.category !== s.name);
@@ -2427,7 +2616,10 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
     function renderAdminQuestions() {
       const catSel = document.getElementById('inputQCat');
       const prevCat = catSel.value;
-      catSel.innerHTML = state.subjects.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('');
+      catSel.innerHTML = state.subjects.map(s => {
+        const tn = getTestById(getSubjectTestId(s)).name;
+        return `<option value="${escapeHtml(getSubjectTestId(s))}::${escapeHtml(s.name)}">${escapeHtml(s.name)} (${escapeHtml(tn)})</option>`;
+      }).join('');
       if ([...catSel.options].some(o => o.value === prevCat)) catSel.value = prevCat;
 
       const filterSel = document.getElementById('manageFilterCat');
@@ -2593,7 +2785,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         if (h.roll && String(h.roll).trim()) g.rolls.add(String(h.roll).trim());
         if (!g.whatsapp && h.whatsapp && String(h.whatsapp).trim()) g.whatsapp = String(h.whatsapp).trim();
         (h.subjects || []).forEach(s => g.subjects.add(s));
-        const subLabel = (h.subjects || []).join(', ') || 'Test';
+        const subLabel = `[${getSubmissionTestLabel(h)}] ${(h.subjects || []).join(', ') || 'Test'}`;
         g.breakdown.push(`${subLabel} (${Number(h.correct || 0)}/${Number(h.total || 0)})`);
         g.correct += Number(h.correct || 0);
         g.total += Number(h.total || 0);
@@ -2655,16 +2847,23 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       if (lb) lb.className = state.adminResultMode === 'ledger' ? activeCls : idleCls;
     }
 
+    function getSubmissionTestLabel(h) {
+      if (h && typeof h.testLabel === 'string' && h.testLabel.trim()) {
+        return h.testLabel.trim();
+      }
+      return formatShortDate(getSubmissionDateKey(h));
+    }
+
     function buildPermanentReportCard(list) {
-      const dateSet = new Set();
-      (list || []).forEach(h => dateSet.add(getSubmissionDateKey(h)));
-      const testDates = Array.from(dateSet).sort(); // oldest -> newest: Test 1, Test 2, Test 3...
+      const labelSet = new Set();
+      (list || []).forEach(h => labelSet.add(getSubmissionTestLabel(h)));
+      const testDates = Array.from(labelSet).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
 
       const stuMap = new Map();
       (list || []).forEach(h => {
         const rawName = (h.student || 'Unknown').trim();
         const key = rawName.toLowerCase().replace(/\s+/g, ' ');
-        const dk = getSubmissionDateKey(h);
+        const dk = getSubmissionTestLabel(h);
         if (!stuMap.has(key)) {
           stuMap.set(key, {
             key,
@@ -2816,10 +3015,9 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
                   <tr class="border-b border-slate-200 bg-slate-50/60 text-[11px] text-slate-500 uppercase tracking-wider">
                     <th class="py-3 px-3 text-center">Rank</th>
                     <th class="py-3 px-3 whitespace-nowrap">Student</th>
-                    ${testDates.map((d, i) => `
+                    ${testDates.map(lbl => `
                       <th class="py-3 px-3 text-center whitespace-nowrap">
-                        <div class="text-indigo-300 font-extrabold">Test ${i + 1}</div>
-                        <div class="text-[10px] text-slate-400 font-semibold">${formatShortDate(d)}</div>
+                        <div class="text-indigo-300 font-extrabold">${escapeHtml(lbl)}</div>
                       </th>`).join('')}
                     <th class="py-3 px-3 text-center whitespace-nowrap">Total Marks</th>
                     <th class="py-3 px-3 text-center whitespace-nowrap">Overall %</th>
@@ -2863,7 +3061,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
 
       if (state.adminResultMode === 'ledger') {
         const { testDates, rows } = buildPermanentReportCard(state.submissions);
-        const headers = ['Rank', 'Student', 'Roll', ...testDates.map((d, i) => `Test ${i + 1} (${formatShortDate(d)})`), 'TotalObtained', 'TotalMax', 'OverallPercent', 'Grade'];
+        const headers = ['Rank', 'Student', 'Roll', ...testDates, 'TotalObtained', 'TotalMax', 'OverallPercent', 'Grade'];
         const csvRows = rows.map((stu, rIdx) => {
           const cols = testDates.map(d => {
             const c = stu.byDate[d];
@@ -3218,7 +3416,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
                     <div class="font-bold text-slate-900">${escapeHtml(h.student)}</div>
                     <div class="text-[11px] text-slate-500">${escapeHtml(h.roll || 'No Roll No')}</div>
                   </td>
-                  <td class="py-3 pr-4 text-xs text-slate-600 max-w-[180px] truncate">${escapeHtml((h.subjects || []).join(', '))}</td>
+                  <td class="py-3 pr-4 text-xs text-slate-600 max-w-[200px] truncate"><span class="px-1.5 py-0.5 mr-1 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold">${escapeHtml(getSubmissionTestLabel(h))}</span>${escapeHtml((h.subjects || []).join(', '))}</td>
                   <td class="py-3 pr-4 font-bold text-slate-900 whitespace-nowrap">${h.correct} / ${h.total}${h.pendingShort > 0 ? ` <span class="ml-1 px-1.5 py-0.5 rounded bg-amber-100 text-amber-700 text-[10px]">Pending</span>` : ''}</td>
                   <td class="py-3 pr-4 font-bold whitespace-nowrap ${h.passed ? 'text-emerald-700' : 'text-rose-700'}">${h.percent}%</td>
                   <td class="py-3 pr-4 whitespace-nowrap">
@@ -3697,6 +3895,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
     }
 
     function init() {
+      state.tests = loadStorage(STORAGE_KEYS.tests, []);
       state.subjects = loadStorage(STORAGE_KEYS.subjects, DEFAULT_SUBJECTS);
       if (!Array.isArray(state.subjects) || state.subjects.length === 0) state.subjects = [...DEFAULT_SUBJECTS];
       state.questions = loadStorage(STORAGE_KEYS.questions, DEFAULT_QUESTIONS);
@@ -3704,6 +3903,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       state.submissions = loadStorage(STORAGE_KEYS.submissions, []);
       if (!Array.isArray(state.submissions)) state.submissions = [];
       state.settings = { ...DEFAULT_SETTINGS, ...loadStorage(STORAGE_KEYS.settings, {}) };
+      ensureValidTestSelections();
       state.students = loadStorage(STORAGE_KEYS.students, []);
       if (!Array.isArray(state.students)) state.students = [];
       state.user = loadStorage(STORAGE_KEYS.user, null);
@@ -3944,7 +4144,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
 
       // Student Home Controls
       document.getElementById('selectAllSubsBtn').addEventListener('click', () => {
-        getActiveSubjects().forEach(s => state.selectedSubjects.add(s.name));
+        getActiveSubjectsForStudentTest(state.selectedStudentTestId).forEach(s => state.selectedSubjects.add(s.name));
         renderStudentHome();
       });
       document.getElementById('clearAllSubsBtn').addEventListener('click', () => {
@@ -3952,8 +4152,8 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         renderStudentHome();
       });
       document.getElementById('startTestBtn').addEventListener('click', () => {
-        const pickedSubs = getActiveSubjects().filter(s => state.selectedSubjects.has(s.name));
-        const hasQs = pickedSubs.some(s => state.questions.some(q => q.category === s.name));
+        const pickedSubs = getActiveSubjectsForStudentTest(state.selectedStudentTestId).filter(s => state.selectedSubjects.has(s.name));
+        const hasQs = pickedSubs.some(s => countQuestionsForSubject(s) > 0);
         if (!hasQs) {
           showToast('No questions found in selected subjects.', 'error');
           return;
@@ -4096,7 +4296,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         const active = document.getElementById('inputSubActive').checked;
         if (!name) return;
 
-        if (state.subjects.some(s => s.name.toLowerCase() === name.toLowerCase() && s.id !== editId)) {
+        if (state.subjects.some(s => getSubjectTestId(s) === (state.selectedAdminTestId || getDefaultTestId()) && s.name.toLowerCase() === name.toLowerCase() && s.id !== editId)) {
           showToast('Subject already exists.', 'error');
           return;
         }
@@ -4112,7 +4312,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
             showToast('Subject updated');
           }
         } else {
-          state.subjects.push({ id: 'sub_' + Date.now(), name, description, minutes, active });
+          state.subjects.push({ id: 'sub_' + Date.now(), testId: state.selectedAdminTestId || getDefaultTestId(), name, description, minutes, active });
           showToast('Subject added');
         }
         saveStorage(STORAGE_KEYS.subjects, state.subjects);
@@ -4120,6 +4320,26 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         renderAdmin();
       });
       document.getElementById('cancelSubEditBtn').addEventListener('click', resetSubjectForm);
+      document.getElementById('createTestForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = (document.getElementById('inputTestName').value || '').trim();
+        const date = document.getElementById('inputTestDate').value || getLocalDateKey(Date.now());
+        if (!name) return;
+        if (state.tests.some(t => t.name.toLowerCase() === name.toLowerCase())) {
+          showToast(`"${name}" already exists.`, 'error');
+          return;
+        }
+        const newTest = { id: 'test_' + Date.now(), name, date, active: true };
+        state.tests.push(newTest);
+        state.selectedAdminTestId = newTest.id;
+        state.settings.activeTestLabel = newTest.name;
+        saveStorage(STORAGE_KEYS.tests, state.tests);
+        saveStorage(STORAGE_KEYS.settings, state.settings);
+        e.target.reset();
+        document.getElementById('inputTestDate').value = getLocalDateKey(Date.now());
+        renderAdmin();
+        showToast(`"${name}" created! Now add subjects inside ${name}.`);
+      });
 
       // Bulk Paste
       document.getElementById('loadSampleBulkBtn').addEventListener('click', () => {
@@ -4149,11 +4369,15 @@ Correct: C`;
       document.getElementById('bulkTextarea').addEventListener('input', renderBulkPreview);
       document.getElementById('previewBulkBtn').addEventListener('click', renderBulkPreview);
       document.getElementById('importBulkBtn').addEventListener('click', () => {
-        const subjectName = document.getElementById('bulkSubject').value;
+        const rawVal = document.getElementById('bulkSubject').value || '';
+        const sepIdx = rawVal.indexOf('::');
+        const targetTestId = sepIdx !== -1 ? rawVal.slice(0, sepIdx) : getDefaultTestId();
+        const subjectName = sepIdx !== -1 ? rawVal.slice(sepIdx + 2) : rawVal;
         if (!subjectName || state.parsedBulk.length === 0) return;
         const stamp = Date.now();
         const newQs = state.parsedBulk.map((q, i) => ({
           id: `q_${stamp}_${i}`,
+          testId: targetTestId,
           category: subjectName,
           text: q.text,
           options: q.options,
@@ -4174,12 +4398,17 @@ Correct: C`;
         if (state.subjects.length === 0) { showToast('Add a subject first.', 'error'); return; }
         const editId = document.getElementById('editQId').value;
         const qType = document.getElementById('inputQType').value;
+        const rawCat = document.getElementById('inputQCat').value || '';
+        const catSep = rawCat.indexOf('::');
+        const qTestId = catSep !== -1 ? rawCat.slice(0, catSep) : getDefaultTestId();
+        const qCatName = catSep !== -1 ? rawCat.slice(catSep + 2) : rawCat;
         const payload = qType === 'short'
           ? {
               type: 'short',
+              testId: qTestId,
               marks: Math.max(1, parseInt(document.getElementById('inputQMarks').value, 10) || 2),
               text: document.getElementById('inputQText').value.trim(),
-              category: document.getElementById('inputQCat').value,
+              category: qCatName,
               options: [],
               correct: null,
               explanation: document.getElementById('inputModelAns').value.trim()
@@ -4187,8 +4416,9 @@ Correct: C`;
           : {
               type: 'mcq',
               marks: 1,
+              testId: qTestId,
               text: document.getElementById('inputQText').value.trim(),
-              category: document.getElementById('inputQCat').value,
+              category: qCatName,
               options: [0, 1, 2, 3].map(i => document.getElementById(`inputOpt${i}`).value.trim()),
               correct: parseInt(document.getElementById('inputCorrect').value, 10),
               explanation: document.getElementById('inputExp').value.trim()
