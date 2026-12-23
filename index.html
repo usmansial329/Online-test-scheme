@@ -602,6 +602,11 @@
 
         <!-- Form Body -->
         <div class="p-6 sm:p-8">
+          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900/60 border border-indigo-400/20 mb-5">
+            <button type="button" id="authModeLoginBtn" class="py-2 rounded-lg text-xs font-bold transition bg-indigo-600 text-white shadow-sm">Login</button>
+            <button type="button" id="authModeRegisterBtn" class="py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">Register New Student</button>
+          </div>
+
           <form id="studentLoginForm" class="space-y-4">
             <div>
               <label for="loginStudentName" class="block text-sm font-semibold text-slate-700 mb-1.5">Full Name <span class="text-rose-500">*</span></label>
@@ -612,6 +617,15 @@
             </div>
 
             <div>
+              <label for="loginStudentPhone" class="block text-sm font-semibold text-slate-700 mb-1.5">Mobile Number <span class="text-rose-500">*</span></label>
+              <div class="relative">
+                <i data-lucide="phone" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="loginStudentPhone" required type="tel" placeholder="e.g. 03001234567" autocomplete="tel" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 bg-slate-50/50 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
+              </div>
+              <p id="phoneHintText" class="text-[11px] text-slate-400 mt-1">Enter your registered mobile number (past students can link their number here).</p>
+            </div>
+
+            <div id="loginRollWrap">
               <label for="loginStudentRoll" class="block text-sm font-semibold text-slate-700 mb-1.5">Roll No / Class <span class="text-xs font-normal text-slate-400">(Optional)</span></label>
               <div class="relative">
                 <i data-lucide="hash" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
@@ -619,8 +633,10 @@
               </div>
             </div>
 
-            <button type="submit" class="w-full py-3.5 mt-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 transition">
-              <span>Continue to Examination</span>
+            <div id="authFeedbackBox" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold"></div>
+
+            <button type="submit" id="studentAuthSubmitBtn" class="w-full py-3.5 mt-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 transition">
+              <span id="studentAuthSubmitLabel">Login to Examination</span>
               <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
           </form>
@@ -884,6 +900,9 @@
         </button>
         <button data-admintab="results" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 transition">
           <i data-lucide="file-check" class="w-4 h-4"></i> Check Submissions
+        </button>
+        <button data-admintab="students" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 transition">
+          <i data-lucide="users" class="w-4 h-4"></i> Registered Students
         </button>
         <button data-admintab="settings" class="admin-tab-btn px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-1.5 transition">
           <i data-lucide="settings" class="w-4 h-4"></i> Settings
@@ -1156,6 +1175,23 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         </div>
       </div>
 
+      <!-- ADMIN TAB: REGISTERED STUDENTS -->
+      <div id="admin-tab-students" class="hidden space-y-5">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">Registered Student Accounts (<span id="regStudentsCount">0</span>)</h2>
+              <p class="text-xs text-slate-500">All students registered with their Name &amp; Mobile Number. Past students automatically link here on login.</p>
+            </div>
+            <div class="relative w-full sm:w-64">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="adminStudentSearch" type="text" placeholder="Search name, mobile or roll..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <div id="adminStudentsList"></div>
+        </div>
+      </div>
+
       <!-- ADMIN TAB: SETTINGS -->
       <div id="admin-tab-settings" class="hidden space-y-6">
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1339,6 +1375,14 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
             sb.className = 'text-xs font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-700';
           }
         });
+        cloudDb.collection('testpro_students').onSnapshot(snap => {
+          const stuList = [];
+          snap.forEach(d => stuList.push({ id: d.id, ...d.data() }));
+          stuList.sort((a, b) => Number(b.createdAt || 0) - Number(a.createdAt || 0));
+          state.students = stuList;
+          saveStorage(STORAGE_KEYS.students, state.students, true);
+          if (state.view === 'admin' && state.adminTab === 'students') renderAdminStudents();
+        }, () => {});
       } catch (err) {
         cloudEnabled = false;
         updateCloudBadges();
@@ -1371,6 +1415,23 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       if (!cloudEnabled || !cloudDb) return;
       try {
         cloudDb.collection('testpro_submissions').doc(id).delete().catch(() => {});
+      } catch (e) {}
+    }
+
+    function pushStudentToCloud(stu) {
+      if (!cloudEnabled || !cloudDb || !stu || !stu.id) return;
+      try {
+        cloudDb.collection('testpro_students').doc(stu.id).set({
+          ...stu,
+          updatedAt: Date.now()
+        }, { merge: true }).catch(() => {});
+      } catch (e) {}
+    }
+
+    function deleteStudentFromCloud(id) {
+      if (!cloudEnabled || !cloudDb || !id) return;
+      try {
+        cloudDb.collection('testpro_students').doc(id).delete().catch(() => {});
       } catch (e) {}
     }
 
@@ -1413,7 +1474,8 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       questions: 'testpro_exam_questions_v3',
       submissions: 'testpro_exam_submissions_v3',
       settings: 'testpro_exam_settings_v3',
-      user: 'testpro_exam_user_v3'
+      user: 'testpro_exam_user_v3',
+      students: 'testpro_exam_students_v3'
     };
 
     const LETTERS = ['A', 'B', 'C', 'D'];
@@ -1428,6 +1490,8 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       subjects: [],
       questions: [],
       submissions: [],
+      students: [],
+      authMode: 'login',
       settings: { ...DEFAULT_SETTINGS },
       selectedSubjects: new Set(),
       session: null,
@@ -2250,7 +2314,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         }`;
       });
 
-      ['subjects', 'bulk', 'questions', 'results', 'settings'].forEach(t => {
+      ['subjects', 'bulk', 'questions', 'results', 'students', 'settings'].forEach(t => {
         document.getElementById(`admin-tab-${t}`).classList.toggle('hidden', t !== state.adminTab);
       });
 
@@ -2258,6 +2322,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       if (state.adminTab === 'bulk') renderAdminBulk();
       if (state.adminTab === 'questions') renderAdminQuestions();
       if (state.adminTab === 'results') renderAdminResults();
+      if (state.adminTab === 'students') renderAdminStudents();
       if (state.adminTab === 'settings') renderAdminSettings();
       lucide.createIcons();
     }
@@ -3511,6 +3576,120 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       showToast('CSV exported');
     }
 
+    function normalizeStudentNameKey(name) {
+      return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    }
+
+    function normalizeMobileDigits(raw) {
+      let d = String(raw || '').replace(/[^0-9]/g, '');
+      if (d.startsWith('0092')) d = '0' + d.slice(4);
+      else if (d.startsWith('92') && d.length === 12) d = '0' + d.slice(2);
+      return d;
+    }
+
+    function renderAdminStudents() {
+      const countEl = document.getElementById('regStudentsCount');
+      const wrap = document.getElementById('adminStudentsList');
+      const q = (document.getElementById('adminStudentSearch')?.value || '').trim().toLowerCase();
+      if (countEl) countEl.textContent = state.students.length;
+
+      const regKeys = new Set(state.students.map(s => normalizeStudentNameKey(s.name)));
+      const pendingPastNames = new Map();
+      state.submissions.forEach(h => {
+        const k = normalizeStudentNameKey(h.student);
+        if (!k || regKeys.has(k)) return;
+        if (!pendingPastNames.has(k)) pendingPastNames.set(k, { name: (h.student || '').trim(), count: 0 });
+        pendingPastNames.get(k).count += 1;
+      });
+
+      const filtered = state.students.filter(s =>
+        !q ||
+        (s.name || '').toLowerCase().includes(q) ||
+        (s.phone || '').toLowerCase().includes(q) ||
+        (s.roll || '').toLowerCase().includes(q)
+      );
+
+      let pendingBanner = '';
+      if (pendingPastNames.size > 0 && !q) {
+        const items = Array.from(pendingPastNames.values());
+        pendingBanner = `
+          <div class="rounded-2xl border border-amber-400/35 bg-amber-500/10 p-4 mb-4">
+            <div class="text-xs font-bold text-amber-300 mb-1.5">Pending Mobile Number (${items.length} past student${items.length === 1 ? '' : 's'})</div>
+            <p class="text-[11px] text-slate-300 mb-2">These students already took tests earlier. As soon as they log in with their Name &amp; Mobile Number, they will automatically be added below with all past records linked.</p>
+            <div class="flex flex-wrap gap-1.5">
+              ${items.map(it => `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">${escapeHtml(it.name)} (${it.count})</span>`).join('')}
+            </div>
+          </div>`;
+      }
+
+      if (filtered.length === 0) {
+        wrap.innerHTML = pendingBanner + `<div class="text-center py-10 text-sm text-slate-500">No registered students yet.</div>`;
+        return;
+      }
+
+      wrap.innerHTML = pendingBanner + `
+        <div class="overflow-x-auto rounded-2xl border border-slate-200">
+          <table class="w-full text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 bg-slate-50/60 text-[11px] text-slate-500 uppercase tracking-wider">
+                <th class="py-3 px-3">Student</th>
+                <th class="py-3 px-3">Mobile Number</th>
+                <th class="py-3 px-3">Roll No</th>
+                <th class="py-3 px-3 text-center">Papers</th>
+                <th class="py-3 px-3 text-center">Avg %</th>
+                <th class="py-3 px-3">Registered / Last Login</th>
+                <th class="py-3 px-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              ${filtered.map(s => {
+                const k = normalizeStudentNameKey(s.name);
+                const myPapers = state.submissions.filter(h => normalizeStudentNameKey(h.student) === k);
+                const avg = myPapers.length ? Math.round(myPapers.reduce((a, b) => a + Number(b.percent || 0), 0) / myPapers.length) : 0;
+                const initial = (s.name || 'S').trim().charAt(0).toUpperCase();
+                return `
+                <tr>
+                  <td class="py-3 px-3 whitespace-nowrap">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-white font-extrabold text-xs flex items-center justify-center shrink-0">${escapeHtml(initial)}</div>
+                      <span class="font-bold text-white">${escapeHtml(s.name)}</span>
+                    </div>
+                  </td>
+                  <td class="py-3 px-3 font-mono text-xs font-bold text-emerald-300 whitespace-nowrap">${escapeHtml(s.phone || '-')}</td>
+                  <td class="py-3 px-3 text-xs text-slate-300 whitespace-nowrap">${escapeHtml(s.roll || '-')}</td>
+                  <td class="py-3 px-3 text-center font-bold text-slate-200">${myPapers.length}</td>
+                  <td class="py-3 px-3 text-center font-bold ${myPapers.length === 0 ? 'text-slate-400' : avg >= state.settings.passPercent ? 'text-emerald-400' : 'text-rose-400'}">${myPapers.length === 0 ? '-' : `${avg}%`}</td>
+                  <td class="py-3 px-3 text-[11px] text-slate-400 whitespace-nowrap">
+                    <div>Reg: ${escapeHtml(s.registeredAt || '-')}</div>
+                    <div>Last: ${escapeHtml(s.lastLoginText || '-')}</div>
+                  </td>
+                  <td class="py-3 px-3 text-right whitespace-nowrap">
+                    <button type="button" data-del-stu="${escapeHtml(s.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Remove student registration">
+                      <i data-lucide="trash-2" class="w-4 h-4"></i>
+                    </button>
+                  </td>
+                </tr>`;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>`;
+
+      wrap.querySelectorAll('[data-del-stu]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const stu = state.students.find(item => item.id === btn.dataset.delStu);
+          if (!stu) return;
+          openConfirmModal(`Remove "${stu.name}"?`, 'Removes their login registration only. Submitted test records stay safe.', 'Remove', () => {
+            state.students = state.students.filter(item => item.id !== stu.id);
+            saveStorage(STORAGE_KEYS.students, state.students, true);
+            deleteStudentFromCloud(stu.id);
+            renderAdminStudents();
+            showToast('Student registration removed');
+          }, true);
+        });
+      });
+      lucide.createIcons();
+    }
+
     function renderAdminSettings() {
       document.getElementById('setDefaultPass').value = state.settings.passPercent;
       document.getElementById('setViolationLimit').value = String(state.settings.violationLimit);
@@ -3526,6 +3705,8 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       state.submissions = loadStorage(STORAGE_KEYS.submissions, []);
       if (!Array.isArray(state.submissions)) state.submissions = [];
       state.settings = { ...DEFAULT_SETTINGS, ...loadStorage(STORAGE_KEYS.settings, {}) };
+      state.students = loadStorage(STORAGE_KEYS.students, []);
+      if (!Array.isArray(state.students)) state.students = [];
       state.user = loadStorage(STORAGE_KEYS.user, null);
 
       function openAdminSecretModal() {
@@ -3603,14 +3784,41 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       });
       document.getElementById('printPaperBtn').addEventListener('click', () => window.print());
 
-      // Login
-      document.getElementById('studentLoginForm').addEventListener('submit', e => {
-        e.preventDefault();
-        const name = document.getElementById('loginStudentName').value.trim();
-        const roll = document.getElementById('loginStudentRoll').value.trim();
-        if (!name) return;
+      // Student Auth Mode Toggle (Login vs Register New Student)
+      function setAuthMode(mode) {
+        state.authMode = mode;
+        const lb = document.getElementById('authModeLoginBtn');
+        const rb = document.getElementById('authModeRegisterBtn');
+        const lbl = document.getElementById('studentAuthSubmitLabel');
+        const hint = document.getElementById('phoneHintText');
+        const fb = document.getElementById('authFeedbackBox');
+        if (fb) fb.classList.add('hidden');
+        if (mode === 'register') {
+          if (rb) rb.className = 'py-2 rounded-lg text-xs font-bold transition bg-indigo-600 text-white shadow-sm';
+          if (lb) lb.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white';
+          if (lbl) lbl.textContent = 'Register & Continue';
+          if (hint) hint.textContent = 'Register your Full Name with your Mobile Number (min 10 digits).';
+        } else {
+          if (lb) lb.className = 'py-2 rounded-lg text-xs font-bold transition bg-indigo-600 text-white shadow-sm';
+          if (rb) rb.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white';
+          if (lbl) lbl.textContent = 'Login to Examination';
+          if (hint) hint.textContent = 'Enter your registered mobile number (past students can link their number here).';
+        }
+      }
+      function showAuthFeedback(msg, isError = true) {
+        const fb = document.getElementById('authFeedbackBox');
+        if (!fb) return;
+        fb.textContent = msg;
+        fb.className = `rounded-xl px-3.5 py-2.5 text-xs font-semibold ${isError ? 'bg-rose-500/15 border border-rose-400/40 text-rose-300' : 'bg-amber-500/15 border border-amber-400/40 text-amber-300'}`;
+        fb.classList.remove('hidden');
+      }
+      document.getElementById('authModeLoginBtn').addEventListener('click', () => setAuthMode('login'));
+      document.getElementById('authModeRegisterBtn').addEventListener('click', () => setAuthMode('register'));
+      document.getElementById('adminStudentSearch').addEventListener('input', renderAdminStudents);
+
+      function proceedStudentSignIn(stuObj, formEl, welcomeMsg) {
         const loginCard = document.querySelector('#view-login .pro-card') || document.getElementById('view-login');
-        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const submitBtn = formEl.querySelector('button[type="submit"]');
         if (submitBtn) submitBtn.disabled = true;
         haptic(20);
         if (loginCard) {
@@ -3618,13 +3826,14 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
           void loginCard.offsetWidth;
           loginCard.classList.add('login-smooth-exit');
         }
-        state.user = { role: 'student', name, roll };
+        state.user = { role: 'student', name: stuObj.name, roll: stuObj.roll || '', phone: stuObj.phone || '' };
         saveStorage(STORAGE_KEYS.user, state.user);
         state.animateSubjectsOnce = true;
         setTimeout(() => {
           if (loginCard) loginCard.classList.remove('login-smooth-exit');
           if (submitBtn) submitBtn.disabled = false;
-          e.target.reset();
+          formEl.reset();
+          setAuthMode('login');
           switchView('home');
           const homeView = document.getElementById('view-home');
           if (homeView) {
@@ -3632,8 +3841,91 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
             void homeView.offsetWidth;
             homeView.classList.add('home-smooth-enter');
           }
-          showToast(`Welcome, ${name}!`);
+          showToast(welcomeMsg || `Welcome, ${stuObj.name}!`);
         }, 420);
+      }
+
+      // Login / Register Submit
+      document.getElementById('studentLoginForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('loginStudentName').value.trim();
+        const rawPhone = document.getElementById('loginStudentPhone').value.trim();
+        const phone = normalizeMobileDigits(rawPhone);
+        const roll = document.getElementById('loginStudentRoll').value.trim();
+        const nameKey = normalizeStudentNameKey(name);
+
+        if (!name) return;
+        if (phone.length < 10) {
+          showAuthFeedback('Please enter a valid mobile number (at least 10 digits).');
+          return;
+        }
+
+        const existing = state.students.find(s => normalizeStudentNameKey(s.name) === nameKey);
+        const pastSubs = state.submissions.filter(h => normalizeStudentNameKey(h.student) === nameKey);
+        const nowText = new Date().toLocaleString();
+
+        if (state.authMode === 'register') {
+          if (existing) {
+            setAuthMode('login');
+            showAuthFeedback('This name is already registered. Please log in with your registered mobile number.', false);
+            return;
+          }
+          const newStu = {
+            id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name,
+            nameKey,
+            phone,
+            roll: roll || (pastSubs[0] && pastSubs[0].roll ? pastSubs[0].roll : ''),
+            createdAt: Date.now(),
+            registeredAt: nowText,
+            lastLoginAt: Date.now(),
+            lastLoginText: nowText
+          };
+          state.students.unshift(newStu);
+          saveStorage(STORAGE_KEYS.students, state.students, true);
+          pushStudentToCloud(newStu);
+          proceedStudentSignIn(newStu, e.target, `Registered & Welcome, ${name}!`);
+          return;
+        }
+
+        // LOGIN MODE
+        if (existing) {
+          if (normalizeMobileDigits(existing.phone) !== phone) {
+            showAuthFeedback('Mobile number does not match this registered name. Please check and try again.');
+            return;
+          }
+          existing.lastLoginAt = Date.now();
+          existing.lastLoginText = nowText;
+          if (roll && !existing.roll) existing.roll = roll;
+          saveStorage(STORAGE_KEYS.students, state.students, true);
+          pushStudentToCloud(existing);
+          proceedStudentSignIn(existing, e.target, `Welcome back, ${existing.name}!`);
+          return;
+        }
+
+        // Legacy past student (already took test before registration system existed) -> auto-link mobile number!
+        if (pastSubs.length > 0) {
+          const linkedStu = {
+            id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+            name,
+            nameKey,
+            phone,
+            roll: roll || (pastSubs[0].roll || ''),
+            createdAt: Date.now(),
+            registeredAt: nowText,
+            lastLoginAt: Date.now(),
+            lastLoginText: nowText
+          };
+          state.students.unshift(linkedStu);
+          saveStorage(STORAGE_KEYS.students, state.students, true);
+          pushStudentToCloud(linkedStu);
+          proceedStudentSignIn(linkedStu, e.target, `Mobile linked! Welcome back, ${name} (${pastSubs.length} past test${pastSubs.length === 1 ? '' : 's'} found).`);
+          return;
+        }
+
+        // Completely new student -> switch to Register tab with values kept
+        setAuthMode('register');
+        showAuthFeedback('Name not registered yet. Please click "Register & Continue" to create your account.', false);
       });
 
       document.getElementById('adminLoginForm').addEventListener('submit', e => {
