@@ -1776,16 +1776,29 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
 
     function handleLogout() {
       const doLogout = () => {
-        stopTimer();
+        if (state.view === 'test' && state.session && !state.session.submitted) {
+          const s = state.session;
+          s.submitted = true;
+          stopTimer();
+          s.wasFullscreen = false;
+          if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+          }
+          const record = buildSubmissionRecord(s, 'Logout / Exit');
+          upsertLocalSubmission(record);
+          pushSubmissionToCloud(record);
+        } else {
+          stopTimer();
+        }
         state.session = null;
         state.user = null;
         state.selectedSubjects.clear();
         saveStorage(STORAGE_KEYS.user, null);
         switchView('login');
-        showToast('Logged out');
+        showToast('Logged out — active test submitted', 'warn');
       };
       if (state.view === 'test' && state.session && !state.session.submitted) {
-        openConfirmModal('Leave active exam?', 'Leaving will end your current test.', 'Logout', doLogout, true);
+        openConfirmModal('Logout & Submit Exam?', 'Logging out during an active test will immediately SUBMIT your paper. You will NOT be able to resume it.', 'Logout & Submit', doLogout, true);
       } else {
         doLogout();
       }
@@ -1821,7 +1834,13 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       const resumeBanner = document.getElementById('studentResumeBanner');
       if (resumeBanner && state.user) {
         const stuKey = normalizeStudentNameKey(state.user.name);
-        const resumable = state.submissions.find(h => normalizeStudentNameKey(h.student) === stuKey && h.reason === 'In Progress');
+        const vLim = Number(state.settings.violationLimit || 0);
+        const resumable = state.submissions.find(h => {
+          if (normalizeStudentNameKey(h.student) !== stuKey) return false;
+          if (h.reason !== 'In Progress') return false;
+          if (vLim > 0 && (h.violations || []).length >= vLim) return false;
+          return true;
+        });
         if (resumable) {
           const ansDone = (resumable.paper || []).filter(q => q.type === 'short' ? Boolean(q.userText) : (q.userAns !== null && q.userAns !== undefined)).length;
           resumeBanner.className = 'mb-4 rounded-2xl border-2 border-amber-400/50 bg-amber-500/15 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3';
@@ -1945,8 +1964,8 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
                   <tr>
                     <td class="py-2.5 pr-4 font-semibold text-slate-800">${escapeHtml((h.subjects || []).join(', '))}</td>
                     <td class="py-2.5 pr-4">
-                      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${h.reason === 'Violation' ? 'bg-rose-100 text-rose-700' : h.reason === 'In Progress' ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700'}">
-                        ${h.reason === 'Violation' ? 'Violation Submit' : h.reason === 'Time Up' ? 'Time Up' : h.reason === 'In Progress' ? 'In Progress' : 'Submitted'}
+                      <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${(h.reason === 'Violation' || h.reason === 'Logout / Exit') ? 'bg-rose-100 text-rose-700' : h.reason === 'In Progress' ? 'bg-sky-100 text-sky-700' : 'bg-emerald-100 text-emerald-700'}">
+                        ${h.reason === 'Violation' ? 'Violation Submit' : h.reason === 'Logout / Exit' ? 'Logout / Exit' : h.reason === 'Time Up' ? 'Time Up' : h.reason === 'In Progress' ? 'In Progress' : 'Submitted'}
                       </span>
                     </td>
                     <td class="py-2.5 pr-4 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(h.timestamp)}</td>
