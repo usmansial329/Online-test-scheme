@@ -602,11 +602,6 @@
 
         <!-- Form Body -->
         <div class="p-6 sm:p-8">
-          <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-slate-900/60 border border-indigo-400/20 mb-5">
-            <button type="button" id="authModeLoginBtn" class="py-2 rounded-lg text-xs font-bold transition bg-indigo-600 text-white shadow-sm">Login</button>
-            <button type="button" id="authModeRegisterBtn" class="py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white">Register New Student</button>
-          </div>
-
           <form id="studentLoginForm" class="space-y-4">
             <div>
               <label for="loginStudentName" class="block text-sm font-semibold text-slate-700 mb-1.5">Full Name <span class="text-rose-500">*</span></label>
@@ -616,16 +611,16 @@
               </div>
             </div>
 
-            <div>
+            <div id="loginPhoneWrap" class="hidden fade-in">
               <label for="loginStudentPhone" class="block text-sm font-semibold text-slate-700 mb-1.5">Mobile Number <span class="text-rose-500">*</span></label>
               <div class="relative">
-                <i data-lucide="phone" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-                <input id="loginStudentPhone" required type="tel" placeholder="e.g. 03001234567" autocomplete="tel" class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-300 bg-slate-50/50 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition" />
+                <i data-lucide="phone" class="w-4 h-4 text-emerald-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                <input id="loginStudentPhone" type="tel" placeholder="e.g. 03001234567" autocomplete="tel" class="w-full pl-10 pr-4 py-3 rounded-xl border border-emerald-400/50 bg-slate-50/50 text-sm text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition" />
               </div>
-              <p id="phoneHintText" class="text-[11px] text-slate-400 mt-1">Enter your registered mobile number (past students can link their number here).</p>
+              <p id="phoneHintText" class="text-[11px] text-emerald-300 mt-1">One-time registration only — next time just enter your name to log in.</p>
             </div>
 
-            <div id="loginRollWrap">
+            <div id="loginRollWrap" class="hidden fade-in">
               <label for="loginStudentRoll" class="block text-sm font-semibold text-slate-700 mb-1.5">Roll No / Class <span class="text-xs font-normal text-slate-400">(Optional)</span></label>
               <div class="relative">
                 <i data-lucide="hash" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
@@ -636,7 +631,7 @@
             <div id="authFeedbackBox" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-semibold"></div>
 
             <button type="submit" id="studentAuthSubmitBtn" class="w-full py-3.5 mt-2 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/25 flex items-center justify-center gap-2 transition">
-              <span id="studentAuthSubmitLabel">Login to Examination</span>
+              <span id="studentAuthSubmitLabel">Continue</span>
               <i data-lucide="arrow-right" class="w-4 h-4"></i>
             </button>
           </form>
@@ -1382,7 +1377,9 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
           state.students = stuList;
           saveStorage(STORAGE_KEYS.students, state.students, true);
           if (state.view === 'admin' && state.adminTab === 'students') renderAdminStudents();
-        }, () => {});
+        }, err => {
+          showToast('Student sync error: ' + (err && err.code ? err.code : 'check Firestore Rules'), 'error');
+        });
       } catch (err) {
         cloudEnabled = false;
         updateCloudBadges();
@@ -1424,7 +1421,9 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         cloudDb.collection('testpro_students').doc(stu.id).set({
           ...stu,
           updatedAt: Date.now()
-        }, { merge: true }).catch(() => {});
+        }, { merge: true }).catch(err => {
+          showToast('Cloud save failed: ' + (err && err.code ? err.code : 'retry'), 'error');
+        });
       } catch (e) {}
     }
 
@@ -3784,27 +3783,20 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       });
       document.getElementById('printPaperBtn').addEventListener('click', () => window.print());
 
-      // Student Auth Mode Toggle (Login vs Register New Student)
-      function setAuthMode(mode) {
-        state.authMode = mode;
-        const lb = document.getElementById('authModeLoginBtn');
-        const rb = document.getElementById('authModeRegisterBtn');
+      // Name-first Smart Student Login / One-Time Mobile Registration
+      function resetLoginStepUI() {
+        const phoneWrap = document.getElementById('loginPhoneWrap');
+        const rollWrap = document.getElementById('loginRollWrap');
+        const phoneInput = document.getElementById('loginStudentPhone');
         const lbl = document.getElementById('studentAuthSubmitLabel');
-        const hint = document.getElementById('phoneHintText');
         const fb = document.getElementById('authFeedbackBox');
+        if (phoneWrap) phoneWrap.classList.add('hidden');
+        if (rollWrap) rollWrap.classList.add('hidden');
+        if (phoneInput) { phoneInput.required = false; phoneInput.value = ''; }
+        if (lbl) lbl.textContent = 'Continue';
         if (fb) fb.classList.add('hidden');
-        if (mode === 'register') {
-          if (rb) rb.className = 'py-2 rounded-lg text-xs font-bold transition bg-indigo-600 text-white shadow-sm';
-          if (lb) lb.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white';
-          if (lbl) lbl.textContent = 'Register & Continue';
-          if (hint) hint.textContent = 'Register your Full Name with your Mobile Number (min 10 digits).';
-        } else {
-          if (lb) lb.className = 'py-2 rounded-lg text-xs font-bold transition bg-indigo-600 text-white shadow-sm';
-          if (rb) rb.className = 'py-2 rounded-lg text-xs font-bold transition text-slate-300 hover:text-white';
-          if (lbl) lbl.textContent = 'Login to Examination';
-          if (hint) hint.textContent = 'Enter your registered mobile number (past students can link their number here).';
-        }
       }
+
       function showAuthFeedback(msg, isError = true) {
         const fb = document.getElementById('authFeedbackBox');
         if (!fb) return;
@@ -3812,8 +3804,19 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         fb.className = `rounded-xl px-3.5 py-2.5 text-xs font-semibold ${isError ? 'bg-rose-500/15 border border-rose-400/40 text-rose-300' : 'bg-amber-500/15 border border-amber-400/40 text-amber-300'}`;
         fb.classList.remove('hidden');
       }
-      document.getElementById('authModeLoginBtn').addEventListener('click', () => setAuthMode('login'));
-      document.getElementById('authModeRegisterBtn').addEventListener('click', () => setAuthMode('register'));
+
+      // If student changes their name after phone box opened, reset back to step 1 cleanly
+      document.getElementById('loginStudentName').addEventListener('input', () => {
+        const phoneWrap = document.getElementById('loginPhoneWrap');
+        if (phoneWrap && !phoneWrap.classList.contains('hidden')) {
+          const curKey = normalizeStudentNameKey(document.getElementById('loginStudentName').value);
+          const alreadyReg = state.students.find(s => normalizeStudentNameKey(s.name) === curKey && normalizeMobileDigits(s.phone).length >= 10);
+          if (alreadyReg) {
+            resetLoginStepUI();
+          }
+        }
+      });
+
       document.getElementById('adminStudentSearch').addEventListener('input', renderAdminStudents);
 
       function proceedStudentSignIn(stuObj, formEl, welcomeMsg) {
@@ -3833,7 +3836,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
           if (loginCard) loginCard.classList.remove('login-smooth-exit');
           if (submitBtn) submitBtn.disabled = false;
           formEl.reset();
-          setAuthMode('login');
+          resetLoginStepUI();
           switchView('home');
           const homeView = document.getElementById('view-home');
           if (homeView) {
@@ -3845,87 +3848,79 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         }, 420);
       }
 
-      // Login / Register Submit
       document.getElementById('studentLoginForm').addEventListener('submit', e => {
         e.preventDefault();
         const name = document.getElementById('loginStudentName').value.trim();
-        const rawPhone = document.getElementById('loginStudentPhone').value.trim();
-        const phone = normalizeMobileDigits(rawPhone);
-        const roll = document.getElementById('loginStudentRoll').value.trim();
-        const nameKey = normalizeStudentNameKey(name);
-
         if (!name) return;
-        if (phone.length < 10) {
-          showAuthFeedback('Please enter a valid mobile number (at least 10 digits).');
-          return;
-        }
-
-        const existing = state.students.find(s => normalizeStudentNameKey(s.name) === nameKey);
-        const pastSubs = state.submissions.filter(h => normalizeStudentNameKey(h.student) === nameKey);
+        const nameKey = normalizeStudentNameKey(name);
         const nowText = new Date().toLocaleString();
 
-        if (state.authMode === 'register') {
-          if (existing) {
-            setAuthMode('login');
-            showAuthFeedback('This name is already registered. Please log in with your registered mobile number.', false);
-            return;
-          }
-          const newStu = {
-            id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            name,
-            nameKey,
-            phone,
-            roll: roll || (pastSubs[0] && pastSubs[0].roll ? pastSubs[0].roll : ''),
-            createdAt: Date.now(),
-            registeredAt: nowText,
-            lastLoginAt: Date.now(),
-            lastLoginText: nowText
-          };
-          state.students.unshift(newStu);
-          saveStorage(STORAGE_KEYS.students, state.students, true);
-          pushStudentToCloud(newStu);
-          proceedStudentSignIn(newStu, e.target, `Registered & Welcome, ${name}!`);
-          return;
-        }
-
-        // LOGIN MODE
-        if (existing) {
-          if (normalizeMobileDigits(existing.phone) !== phone) {
-            showAuthFeedback('Mobile number does not match this registered name. Please check and try again.');
-            return;
-          }
+        // Check if this name is ALREADY registered with a valid mobile number
+        const existing = state.students.find(s => normalizeStudentNameKey(s.name) === nameKey);
+        if (existing && normalizeMobileDigits(existing.phone).length >= 10) {
           existing.lastLoginAt = Date.now();
           existing.lastLoginText = nowText;
-          if (roll && !existing.roll) existing.roll = roll;
           saveStorage(STORAGE_KEYS.students, state.students, true);
           pushStudentToCloud(existing);
           proceedStudentSignIn(existing, e.target, `Welcome back, ${existing.name}!`);
           return;
         }
 
-        // Legacy past student (already took test before registration system existed) -> auto-link mobile number!
-        if (pastSubs.length > 0) {
-          const linkedStu = {
-            id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-            name,
-            nameKey,
-            phone,
-            roll: roll || (pastSubs[0].roll || ''),
-            createdAt: Date.now(),
-            registeredAt: nowText,
-            lastLoginAt: Date.now(),
-            lastLoginText: nowText
-          };
-          state.students.unshift(linkedStu);
-          saveStorage(STORAGE_KEYS.students, state.students, true);
-          pushStudentToCloud(linkedStu);
-          proceedStudentSignIn(linkedStu, e.target, `Mobile linked! Welcome back, ${name} (${pastSubs.length} past test${pastSubs.length === 1 ? '' : 's'} found).`);
+        // Not registered with a mobile number yet -> reveal Mobile Number field
+        const phoneWrap = document.getElementById('loginPhoneWrap');
+        const rollWrap = document.getElementById('loginRollWrap');
+        const phoneInput = document.getElementById('loginStudentPhone');
+        const lbl = document.getElementById('studentAuthSubmitLabel');
+        const isStep2 = phoneWrap && !phoneWrap.classList.contains('hidden');
+
+        if (!isStep2) {
+          const pastCount = state.submissions.filter(h => normalizeStudentNameKey(h.student) === nameKey).length;
+          if (phoneWrap) phoneWrap.classList.remove('hidden');
+          if (rollWrap) rollWrap.classList.remove('hidden');
+          if (phoneInput) { phoneInput.required = true; setTimeout(() => phoneInput.focus(), 60); }
+          if (lbl) lbl.textContent = 'Register & Continue';
+          showAuthFeedback(
+            pastCount > 0
+              ? `Found ${pastCount} past test(s) for "${name}". Please enter your mobile number once to link your account.`
+              : `No mobile number registered for "${name}" yet. Enter your mobile number once to register.`,
+            false
+          );
           return;
         }
 
-        // Completely new student -> switch to Register tab with values kept
-        setAuthMode('register');
-        showAuthFeedback('Name not registered yet. Please click "Register & Continue" to create your account.', false);
+        // Step 2: Validate Mobile Number, save to Firebase immediately, and log in!
+        const phone = normalizeMobileDigits(phoneInput ? phoneInput.value : '');
+        const roll = (document.getElementById('loginStudentRoll')?.value || '').trim();
+        if (phone.length < 10) {
+          showAuthFeedback('Please enter a valid mobile number (at least 10 digits).', true);
+          return;
+        }
+
+        const pastSubs = state.submissions.filter(h => normalizeStudentNameKey(h.student) === nameKey);
+        const stuRecord = existing ? {
+          ...existing,
+          phone,
+          roll: roll || existing.roll || (pastSubs[0] ? pastSubs[0].roll || '' : ''),
+          lastLoginAt: Date.now(),
+          lastLoginText: nowText
+        } : {
+          id: 'stu_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          name,
+          nameKey,
+          phone,
+          roll: roll || (pastSubs[0] ? pastSubs[0].roll || '' : ''),
+          createdAt: Date.now(),
+          registeredAt: nowText,
+          lastLoginAt: Date.now(),
+          lastLoginText: nowText
+        };
+
+        const idx = state.students.findIndex(s => s.id === stuRecord.id);
+        if (idx !== -1) state.students[idx] = stuRecord;
+        else state.students.unshift(stuRecord);
+        saveStorage(STORAGE_KEYS.students, state.students, true);
+        pushStudentToCloud(stuRecord);
+        proceedStudentSignIn(stuRecord, e.target, `Registered & Welcome, ${name}!`);
       });
 
       document.getElementById('adminLoginForm').addEventListener('submit', e => {
