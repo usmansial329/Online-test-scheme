@@ -1228,6 +1228,9 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
               <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
               <input id="adminResultSearch" type="text" placeholder="Search student name or roll no..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
+            <select id="adminResultFilterTest" class="sm:w-44 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">All Tests</option>
+            </select>
             <select id="adminResultFilterDate" class="sm:w-48 px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
               <option value="ALL">All Dates</option>
             </select>
@@ -1235,6 +1238,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
               <option value="ALL">All Submissions</option>
               <option value="In Progress">In Progress (Live / Unsubmitted)</option>
               <option value="Violation">Auto-Submitted (Violation)</option>
+              <option value="Logout / Exit">Logout / Exit</option>
               <option value="Time Up">Auto-Submitted (Time Up)</option>
               <option value="Manual">Submitted Manually</option>
             </select>
@@ -1617,8 +1621,19 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
     }
 
     function getSubmissionDateKey(h) {
+      if (h && typeof h.testDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(h.testDate)) {
+        return h.testDate;
+      }
       if (h && typeof h.dateKey === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(h.dateKey)) {
         return h.dateKey;
+      }
+      // For already-submitted papers missing testDate, look up the assigned date of the matching Test
+      if (h && Array.isArray(state.tests)) {
+        const matchedTest = (h.testId && state.tests.find(t => t.id === h.testId))
+          || (h.testLabel && state.tests.find(t => String(t.name || '').trim().toLowerCase() === String(h.testLabel || '').trim().toLowerCase()));
+        if (matchedTest && typeof matchedTest.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(matchedTest.date)) {
+          return matchedTest.date;
+        }
       }
       if (h && h.createdAt) return getLocalDateKey(Number(h.createdAt));
       if (h && h.timestamp) {
@@ -2406,6 +2421,10 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         student: s.student,
         roll: s.roll || '',
         whatsapp: s.whatsapp || '',
+        testId: s.testId || getDefaultTestId(),
+        testLabel: s.testLabel || getTestById(s.testId || getDefaultTestId()).name,
+        testDate: s.testDate || getTestById(s.testId || getDefaultTestId()).date || getLocalDateKey(Date.now()),
+        dateKey: s.testDate || getTestById(s.testId || getDefaultTestId()).date || getLocalDateKey(Date.now()),
         subjects: [...s.subjects],
         total: totalMarks,
         correct: obtainedMarks,
@@ -3047,6 +3066,36 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       if (h && typeof h.testLabel === 'string' && h.testLabel.trim()) {
         return h.testLabel.trim();
       }
+      if (h && Array.isArray(state.tests) && state.tests.length > 0) {
+        if (h.testId) {
+          const byId = state.tests.find(t => t.id === h.testId);
+          if (byId && byId.name) return byId.name;
+        }
+        // Smart fallback for old papers saved before testLabel was added:
+        // Match by unique subject -> testId mapping
+        if (Array.isArray(h.subjects) && h.subjects.length > 0 && Array.isArray(state.subjects)) {
+          const matchedTestIds = new Set();
+          h.subjects.forEach(subName => {
+            const norm = String(subName || '').trim().toLowerCase();
+            state.subjects.forEach(s => {
+              if (String(s.name || '').trim().toLowerCase() === norm) {
+                matchedTestIds.add(getSubjectTestId(s));
+              }
+            });
+          });
+          if (matchedTestIds.size === 1) {
+            const tid = Array.from(matchedTestIds)[0];
+            const bySub = state.tests.find(t => t.id === tid);
+            if (bySub && bySub.name) return bySub.name;
+          }
+        }
+        // Match by date if only one test has that date
+        const dk = h.testDate || h.dateKey || (h.createdAt ? getLocalDateKey(Number(h.createdAt)) : '');
+        if (dk) {
+          const sameDateTests = state.tests.filter(t => t.date === dk);
+          if (sameDateTests.length === 1 && sameDateTests[0].name) return sameDateTests[0].name;
+        }
+      }
       return formatShortDate(getSubmissionDateKey(h));
     }
 
@@ -3163,14 +3212,29 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
         if ([...dateSel.options].some(o => o.value === prevDate)) dateSel.value = prevDate;
       }
 
+      const testSel = document.getElementById('adminResultFilterTest');
+      if (testSel) {
+        const prevTest = testSel.value || 'ALL';
+        const allTestLabels = new Set();
+        (state.tests || []).forEach(t => { if (t && t.name) allTestLabels.add(t.name.trim()); });
+        state.submissions.forEach(h => allTestLabels.add(getSubmissionTestLabel(h)));
+        const sortedLabels = Array.from(allTestLabels).sort((a, b) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }));
+        testSel.innerHTML =
+          `<option value="ALL">All Tests (Complete)</option>` +
+          sortedLabels.map(lbl => `<option value="${escapeHtml(lbl)}">${escapeHtml(lbl)}</option>`).join('');
+        if ([...testSel.options].some(o => o.value === prevTest)) testSel.value = prevTest;
+      }
+
       const query = document.getElementById('adminResultSearch').value.trim().toLowerCase();
       const reasonF = document.getElementById('adminResultFilterReason').value;
       const dateF = dateSel ? dateSel.value : 'ALL';
+      const testF = testSel ? testSel.value : 'ALL';
       const filtered = state.submissions.filter(h => {
         const matchR = reasonF === 'ALL' || h.reason === reasonF;
+        const matchT = testF === 'ALL' || state.adminResultMode === 'ledger' || getSubmissionTestLabel(h).trim().toLowerCase() === testF.trim().toLowerCase();
         const matchD = dateF === 'ALL' || state.adminResultMode === 'ledger' || getSubmissionDateKey(h) === dateF;
         const matchQ = !query || (h.student || '').toLowerCase().includes(query) || (h.roll || '').toLowerCase().includes(query);
-        return matchR && matchD && matchQ;
+        return matchR && matchT && matchD && matchQ;
       });
 
       document.getElementById('clearHistoryBtn').classList.toggle('hidden', state.submissions.length === 0);
@@ -3182,7 +3246,23 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
 
       const wrap = document.getElementById('adminResultsContainer');
       if (filtered.length === 0) {
-        wrap.innerHTML = `<div class="text-center py-10 text-sm text-slate-500">No student submissions yet.</div>`;
+        if (state.submissions.length > 0) {
+          wrap.innerHTML = `<div class="text-center py-10 space-y-3">
+            <div class="text-sm text-slate-300 font-semibold">Selected filter mein koi record nahi mila (${state.submissions.length} total paper(s) mojood hain).</div>
+            <div class="text-xs text-slate-400">Active filter — Test: <b>${escapeHtml(testF)}</b> • Date: <b>${escapeHtml(dateF)}</b> • Status: <b>${escapeHtml(reasonF)}</b></div>
+            <button type="button" id="resetResultFiltersBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">Show All Records</button>
+          </div>`;
+          const rb = document.getElementById('resetResultFiltersBtn');
+          if (rb) rb.addEventListener('click', () => {
+            if (testSel) testSel.value = 'ALL';
+            if (dateSel) dateSel.value = 'ALL';
+            document.getElementById('adminResultFilterReason').value = 'ALL';
+            document.getElementById('adminResultSearch').value = '';
+            renderAdminResults();
+          });
+        } else {
+          wrap.innerHTML = `<div class="text-center py-10 text-sm text-slate-500">No student submissions yet.</div>`;
+        }
         return;
       }
 
@@ -3787,7 +3867,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       const r = state.submissions.find(item => item.id === subId);
       if (!r) return;
       document.getElementById('paperModalTitle').textContent = `${r.student}${r.roll ? ' (' + r.roll + ')' : ''} — ${r.correct}/${r.total} (${r.percent}%)`;
-      document.getElementById('paperModalSub').textContent = `Subjects: ${r.subjects.join(', ')} • ${r.reason} • ${r.timestamp}`;
+      document.getElementById('paperModalSub').textContent = `${getSubmissionTestLabel(r)} (${formatShortDate(getSubmissionDateKey(r))}) • Subjects: ${r.subjects.join(', ')} • ${r.reason} • Submitted: ${r.timestamp}`;
 
       const body = document.getElementById('paperModalBody');
       const vioHtml = r.violations && r.violations.length > 0
@@ -4703,6 +4783,7 @@ Correct: C`;
         state.adminResultMode = 'ledger';
         renderAdminResults();
       });
+      document.getElementById('adminResultFilterTest').addEventListener('change', renderAdminResults);
       document.getElementById('adminResultFilterDate').addEventListener('change', renderAdminResults);
       document.getElementById('adminResultSearch').addEventListener('input', renderAdminResults);
       document.getElementById('adminResultFilterReason').addEventListener('change', renderAdminResults);
