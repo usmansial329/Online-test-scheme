@@ -1710,7 +1710,7 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       }
       const activeTests = state.tests.filter(t => t.active);
       if (!activeTests.some(t => t.id === state.selectedStudentTestId)) {
-        state.selectedStudentTestId = activeTests[0] ? activeTests[0].id : state.tests[0].id;
+        state.selectedStudentTestId = activeTests[0] ? activeTests[0].id : '';
       }
     }
 
@@ -1719,7 +1719,10 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
     }
 
     function getActiveSubjectsForStudentTest(testId) {
-      const target = testId || state.selectedStudentTestId || getDefaultTestId();
+      const target = testId || state.selectedStudentTestId;
+      if (!target) return [];
+      const testObj = (state.tests || []).find(t => t.id === target);
+      if (!testObj || !testObj.active) return [];
       return state.subjects.filter(s => s.active && getSubjectTestId(s) === target);
     }
 
@@ -1899,14 +1902,16 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
           });
         });
       }
-      const activeSubs = getActiveSubjectsForStudentTest(state.selectedStudentTestId);
+      const activeSubs = activeTests.length === 0 ? [] : getActiveSubjectsForStudentTest(state.selectedStudentTestId);
       // Remove any stale selected subjects that were deleted or hidden
       const activeNames = new Set(activeSubs.map(s => s.name));
       [...state.selectedSubjects].forEach(n => { if (!activeNames.has(n)) state.selectedSubjects.delete(n); });
 
       const wrap = document.getElementById('studentSubjectCards');
-      if (activeSubs.length === 0) {
-        wrap.innerHTML = `<div class="col-span-full bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-8 text-center text-sm text-slate-500">No subjects are currently available. Please check back later.</div>`;
+      if (activeTests.length === 0) {
+        wrap.innerHTML = `<div class="col-span-full bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-8 text-center text-sm text-slate-400">No test is currently active. Please wait for the Admin to activate a test.</div>`;
+      } else if (activeSubs.length === 0) {
+        wrap.innerHTML = `<div class="col-span-full bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-8 text-center text-sm text-slate-500">No subjects are currently available for this test. Please check back later.</div>`;
       } else {
         const doStagger = Boolean(state.animateSubjectsOnce);
         state.animateSubjectsOnce = false;
