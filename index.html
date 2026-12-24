@@ -1699,6 +1699,15 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       const tid = getSubjectTestId(s);
       return state.questions.filter(q => q.category === s.name && getQuestionTestId(q) === tid).length;
     }
+        function formatSubjectQuestionBadge(s) {
+      const tid = getSubjectTestId(s);
+      const qs = state.questions.filter(q => q.category === s.name && getQuestionTestId(q) === tid);
+      const shortCnt = qs.filter(q => q.type === 'short').length;
+      const mcqCnt = qs.length - shortCnt;
+      if (shortCnt > 0 && mcqCnt > 0) return `${mcqCnt} MCQs + ${shortCnt} Short`;
+      if (shortCnt > 0) return `${shortCnt} Short`;
+      return `${mcqCnt} MCQs`;
+    }
 
     function getQuestionsForSubject(s) {
       const tid = getSubjectTestId(s);
@@ -1936,7 +1945,8 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
                 </span>
               </div>
               <div class="flex items-center gap-2 mt-4">
-                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">${cnt} MCQs</span>
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">${formatSubjectQuestionBadge(s)}</span>
+
                 <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">${mins} min</span>
               </div>
             </button>
@@ -2764,7 +2774,8 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
               </div>
               <p class="text-xs text-slate-500 mt-1">${escapeHtml(s.description || 'No description')}</p>
               <div class="flex items-center gap-2 mt-2 text-[11px] font-semibold text-slate-600">
-                <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700">${cnt} MCQs</span>
+                <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700">${formatSubjectQuestionBadge(s)}</span>
+
                 <span class="px-2 py-0.5 rounded-md bg-white border border-slate-200">${s.minutes || 5} min timer</span>
               </div>
             </div>
