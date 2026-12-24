@@ -1699,7 +1699,8 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
       const tid = getSubjectTestId(s);
       return state.questions.filter(q => q.category === s.name && getQuestionTestId(q) === tid).length;
     }
-        function formatSubjectQuestionBadge(s) {
+
+    function formatSubjectQuestionBadge(s) {
       const tid = getSubjectTestId(s);
       const qs = state.questions.filter(q => q.category === s.name && getQuestionTestId(q) === tid);
       const shortCnt = qs.filter(q => q.type === 'short').length;
@@ -1946,7 +1947,6 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
               </div>
               <div class="flex items-center gap-2 mt-4">
                 <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">${formatSubjectQuestionBadge(s)}</span>
-
                 <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">${mins} min</span>
               </div>
             </button>
@@ -2775,7 +2775,6 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
               <p class="text-xs text-slate-500 mt-1">${escapeHtml(s.description || 'No description')}</p>
               <div class="flex items-center gap-2 mt-2 text-[11px] font-semibold text-slate-600">
                 <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700">${formatSubjectQuestionBadge(s)}</span>
-
                 <span class="px-2 py-0.5 rounded-md bg-white border border-slate-200">${s.minutes || 5} min timer</span>
               </div>
             </div>
@@ -3092,7 +3091,15 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
           if (byId && byId.name) return byId.name;
         }
         // Smart fallback for old papers saved before testLabel was added:
-        // Match by unique subject -> testId mapping
+        // 1) Check submission date FIRST so 23 Dec papers map to Daily test 2 (not Daily test 3)
+        const dk = h.testDate || h.dateKey
+          || (h.createdAt ? getLocalDateKey(Number(h.createdAt)) : '')
+          || (h.timestamp && !isNaN(new Date(h.timestamp).getTime()) ? getLocalDateKey(new Date(h.timestamp)) : '');
+        if (dk) {
+          const sameDateTests = state.tests.filter(t => t.date === dk);
+          if (sameDateTests.length === 1 && sameDateTests[0].name) return sameDateTests[0].name;
+        }
+        // 2) Only if date is ambiguous, fall back to unique subject -> testId mapping
         if (Array.isArray(h.subjects) && h.subjects.length > 0 && Array.isArray(state.subjects)) {
           const matchedTestIds = new Set();
           h.subjects.forEach(subName => {
@@ -3108,12 +3115,6 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
             const bySub = state.tests.find(t => t.id === tid);
             if (bySub && bySub.name) return bySub.name;
           }
-        }
-        // Match by date if only one test has that date
-        const dk = h.testDate || h.dateKey || (h.createdAt ? getLocalDateKey(Number(h.createdAt)) : '');
-        if (dk) {
-          const sameDateTests = state.tests.filter(t => t.date === dk);
-          if (sameDateTests.length === 1 && sameDateTests[0].name) return sameDateTests[0].name;
         }
       }
       return formatShortDate(getSubmissionDateKey(h));
