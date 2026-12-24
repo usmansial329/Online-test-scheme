@@ -1478,8 +1478,12 @@ Ans: B" class="w-full px-4 py-3 rounded-xl border border-slate-300 text-sm font-
           questions: state.questions,
           settings: state.settings,
           updatedAt: Date.now()
-        }, { merge: true }).catch(() => {});
-      } catch (e) {}
+        }, { merge: true }).catch(err => {
+          showToast('Cloud Save Error: ' + (err && (err.code || err.message) ? (err.code || err.message) : 'Check Firestore Rules'), 'error');
+        });
+      } catch (e) {
+        showToast('Cloud Save Error: ' + (e && e.message ? e.message : 'Failed to sync'), 'error');
+      }
     }
 
     function pushSubmissionToCloud(record) {
